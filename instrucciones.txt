@@ -365,7 +365,7 @@ Examen de columna completa dentro de los límites de la normalidad.
 
 ---
 ### PLANTILLA 6.0 Hipofisis normal
-TÉCNICA: RM de hipófisis practicado en planos sagital y coronal mediante secuencias potenciadas en T1, T2 y DWI. T1 y estudio dinámico tras administración de contraste. 
+TÉCNICA: RM de hipófisis practicada en planos sagital y coronal mediante secuencias potenciadas en T1, T2 y DWI. T1 y estudio dinámico tras administración de contraste. 
 
 HALLAZGOS
 
@@ -385,7 +385,7 @@ Examen hipofisario dentro de los límites de la normalidad.
 
 ---
 ### PLANTILLA 6.1 Hipofisis imagen dudosa
-TÉCNICA: Estudio de hipófisis practicado en planos sagital y coronal mediante secuencias potenciadas en T1 y T2. Tras la administración de contraste se realiza estudio dinámico y secuencias T1  en coronal y sagital.
+TÉCNICA: Estudio de hipófisis practicado en planos sagital y coronal mediante secuencias potenciadas en T1 y T2. Tras la administración de contraste se realiza estudio dinámico y secuencias T1 en coronal y sagital.
 
 HALLAZGOS
 
@@ -427,7 +427,7 @@ Estudio craneal centrado en el recorrido de nervios trigéminos que no muestra a
 
 ---
 ### PLANTILLA 8.0 CAI normal1
-TÉCNICA: RM craneal centrada en fosa posterior y conductos auditivos internos (CAIS) practicado en los tres planos del espacio mediante secuencias potenciadas en T1, T2 y FLAIR.
+TÉCNICA: RM craneal centrada en fosa posterior y conductos auditivos internos (CAIS) practicada en los tres planos del espacio mediante secuencias potenciadas en T1, T2 y FLAIR.
  
 HALLAZGOS
  
@@ -445,7 +445,7 @@ Estudio craneal centrado a nivel de fosa posterior y CAI que no muestra alteraci
 
 ---
 ### PLANTILLA 8.1 CAI CONTRASTE normal
-TÉCNICA: RM craneal centrada en fosa posterior y conductos auditivos internos (CAIS) practicado en los tres planos del espacio mediante secuencias potenciadas en T1 (pre- y postcontraste), T2 y FLAIR.
+TÉCNICA: RM craneal centrada en fosa posterior y conductos auditivos internos (CAIS) practicada en los tres planos del espacio mediante secuencias potenciadas en T1 (pre- y postcontraste), T2 y FLAIR.
  
 HALLAZGOS
  
@@ -463,7 +463,7 @@ Estudio craneal centrado a nivel de fosa posterior y CAI que no muestra alteraci
 
 ---
 ### PLANTILLA 8.1.1 CAI CONTRASTE neurinoma
-TÉCNICA: RM craneal centrada en fosa posterior y conductos auditivos internos (CAIS) practicado en los tres planos del espacio mediante secuencias potenciadas en T1 (pre- y postcontraste), T2 y FLAIR.
+TÉCNICA: RM craneal centrada en fosa posterior y conductos auditivos internos (CAIS) practicada en los tres planos del espacio mediante secuencias potenciadas en T1 (pre- y postcontraste), T2 y FLAIR.
 
 COMPARATIVA: ººººº
  
@@ -491,7 +491,7 @@ RM de control de neurinoma de CAI derecho // izquierdo sin cambios destacables r
 
 ---
 ### PLANTILLA 8.5 ORBITA
-TÉCNICA: RM de órbita practicado en los tres planos del espacio mediante secuencias potenciadas en T1, T2 y STIR. T1 SPIR coronal y axial T1 postcontraste.
+TÉCNICA: RM de órbita practicada en los tres planos del espacio mediante secuencias potenciadas en T1, T2 y STIR. T1 SPIR coronal y axial T1 postcontraste.
 
 COMPARATIVA: ººººº
  

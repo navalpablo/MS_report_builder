@@ -2292,8 +2292,100 @@ function renderModicSentence(modicList, isES) {
   return (isES ? "Cambios Modic " : "Modic changes ") + joinList(phrases, isES) + ".";
 }
 
-/* Disc herniation sentences (one per valid hernia). Returns array of sentences. */
-function renderHerniaSentences(validHernias, locOpts, isES) {
+/* Disc herniation sentences (one per valid hernia). Returns array of sentences.
+   `spine` is "lumbar" | "cervical" — drives root auto-derivation and central-compression wording. */
+
+/* Auto-derive root name (e.g., "L5", "C6") from disc level + impact subtype.
+   Lumbar: transiting → lower vertebra (L4-L5 → L5); exiting → upper vertebra (L4-L5 → L4).
+   Cervical: exiting → lower vertebra (C5-C6 → C6); special C7-T1 → C8.            */
+function autoRootFromLevel(levelKey, impactType, spine) {
+  if (!levelKey) return null;
+  if (spine === "lumbar") {
+    const m = levelKey.match(/^(L\d|S\d)-(L\d|S\d)$/);
+    if (!m) return null;
+    return impactType === "transiting" ? m[2] : m[1];
+  }
+  if (spine === "cervical") {
+    const m = levelKey.match(/^([CT]\d)-([CT]\d)$/);
+    if (!m) return null;
+    if (m[1] === "C7" && m[2] === "T1") return "C8";
+    return m[2];
+  }
+  return null;
+}
+
+/* Auto-derive root side from hernia loc keyword. */
+function autoRootSideFromLoc(locKey) {
+  if (!locKey) return null;
+  if (locKey === "paramed_r" || locKey === "foram_r" || locKey === "extra_r") return "r";
+  if (locKey === "paramed_l" || locKey === "foram_l" || locKey === "extra_l") return "l";
+  return null; // central is ambiguous (could be bilateral); leave caller to decide
+}
+
+/* Default impact subtype from hernia loc.
+   Central/paramedian → typically compresses transiting root (deeper in canal).
+   Foraminal/extraforaminal → typically compresses exiting root.                    */
+function impactSubtypeFromLoc(locKey) {
+  if (!locKey) return null;
+  if (locKey === "central" || locKey === "paramed_r" || locKey === "paramed_l") return "transiting";
+  if (locKey === "foram_r" || locKey === "foram_l" || locKey === "extra_r" || locKey === "extra_l") return "exiting";
+  return null;
+}
+
+/* Neural impact of a disc herniation.
+   concise=false → findings wording ("con compresión de la raíz L5 derecha en tránsito")
+   concise=true  → conclusion wording ("que comprime la raíz L5 derecha")              */
+function herniaNeuralPhrase(h, isES, spine, concise) {
+  const neural = h.neural;
+  if (!neural || neural === "no") return "";
+  const subType = impactSubtypeFromLoc(h.loc);
+  const root = autoRootFromLevel(h.level, subType, spine);
+  let side = h.root_side;
+  if (!side || side === "auto") side = autoRootSideFromLoc(h.loc);
+  const sideWord = isES ? { r: "derecha", l: "izquierda" } : { r: "right", l: "left" };
+  // "la raíz L5 derecha" / "ambas raíces S1"
+  const rootNP = !root ? "" : side === "bilat"
+    ? (isES ? "ambas raíces " + root : "both " + root + " roots")
+    : (isES ? "la raíz " + root + (sideWord[side] ? " " + sideWord[side] : "")
+            : "the " + (sideWord[side] ? sideWord[side] + " " : "") + root + " root");
+  // Cervical roots exit at the level of the disc (C5-C6 → C6) whatever the hernia position,
+  // so the lumbar "in transit / at the exit" distinction is not used there.
+  const subtypeTxt = (concise || spine === "cervical") ? "" : subType === "transiting"
+    ? (isES ? " en tránsito" : " in transit")
+    : subType === "exiting" ? (isES ? " a su salida" : " at its exit") : "";
+  const central = spine === "cervical"
+    ? (isES ? "la médula espinal" : "the spinal cord")
+    : (isES ? "la cola de caballo" : "the cauda equina");
+  if (neural === "contact") {
+    if (!rootNP) return "";
+    return isES ? (concise ? "en contacto con " : "que contacta con ") + rootNP + (concise ? "" : " sin desplazarla")
+                : (concise ? "contacting " : "contacting ") + rootNP + (concise ? "" : " without displacing it");
+  }
+  if (neural === "root") {
+    if (!rootNP) return "";
+    return isES ? (concise ? "que comprime " : "con compresión de ") + rootNP + subtypeTxt
+                : (concise ? "compressing " : "compressing ") + rootNP + subtypeTxt;
+  }
+  if (neural === "central") {
+    return isES ? (concise ? "que comprime " : "con compresión de ") + central
+                : "compressing " + central;
+  }
+  if (neural === "both") {
+    if (!rootNP) return isES ? (concise ? "que comprime " : "con compresión de ") + central : "compressing " + central;
+    return isES ? (concise ? "que comprime " + central + " y " : "con compresión de " + central + " y de ") + rootNP + subtypeTxt
+                : "compressing " + central + " and " + rootNP + subtypeTxt;
+  }
+  return "";
+}
+
+function renderHerniaSentences(validHernias, locOpts, isES, spine) {
+  const sideWord = isES
+    ? { r: "derecha", l: "izquierda", bilat: "bilateral" }
+    : { r: "right",   l: "left",      bilat: "bilateral" };
+  const centralWord = spine === "cervical"
+    ? (isES ? "compresión de la médula espinal" : "spinal cord compression")
+    : (isES ? "compresión de la cola de caballo" : "cauda equina compression");
+
   return validHernias.map(h => {
     const typeWordEs = h.type === "prot" ? "Protrusión" : h.type === "extr" ? "Extrusión" : "Hernia migrada";
     const typeWordEn = h.type === "prot" ? "disc protrusion" : h.type === "extr" ? "disc extrusion" : "migrated disc extrusion";
@@ -2306,7 +2398,6 @@ function renderHerniaSentences(validHernias, locOpts, isES) {
     if (isES) {
       sentence = typeWordEs + " discal" + (locWord ? " " + locWord : "") + (h.level ? " a nivel " + h.level : "");
     } else {
-      // English: "Central disc protrusion at L4-L5"
       const prefix = locWord ? locWord.toLowerCase() + " " : "";
       sentence = capFirst(prefix + typeWordEn) + (h.level ? " at " + h.level : "");
     }
@@ -2315,6 +2406,10 @@ function renderHerniaSentences(validHernias, locOpts, isES) {
         ? ", de aproximadamente " + String(h.size).trim() + " mm"
         : ", measuring approximately " + String(h.size).trim() + " mm";
     }
+
+    const phrase = herniaNeuralPhrase(h, isES, spine, false);
+    if (phrase) sentence += ", " + phrase;
+
     if (h.compromise && String(h.compromise).trim()) {
       sentence += ", " + String(h.compromise).trim();
     }
@@ -2337,22 +2432,70 @@ function renderCanalStenosisLine(canalByLevel, levelOrder, hasHernia, isES) {
     : "Spinal canal stenosis: " + phrase + ".";
 }
 
-/* Foraminal stenosis sentence. regionLabel describes the foraminal region in Spanish (e.g.
-   "agujeros de conjunción" for lumbar, "foraminal" for cervical). */
-function renderForaminalLine(fmK, fmDet, isES, regionEs) {
+/* Foraminal stenosis sentence.
+   foramList: array of { level, side, grade } per-level + per-side.
+   regionEs describes the foraminal region in Spanish (e.g.
+   "agujeros de conjunción" for lumbar, "foraminal" for cervical).
+   fmDet: optional free-text note appended at the end. */
+function renderForaminalLine(foramList, fmDet, isES, regionEs) {
   const wFem = isES
     ? { mild: "leve", mod: "moderada", sev: "severa" }
     : { mild: "mild", mod: "moderate", sev: "severe" };
-  if (!fmK || fmK === "no") {
-    return isES
+  const sideWord = isES
+    ? { bilat: "bilateral", r: "derecha", l: "izquierda" }
+    : { bilat: "bilateral", r: "right",   l: "left" };
+
+  const valid = (foramList || []).filter(it => it && it.level && it.grade);
+  if (valid.length === 0) {
+    let s = isES
       ? "No se observa compromiso significativo del " + regionEs + "."
       : "No significant compromise of neural foramina.";
+    if (fmDet && fmDet.trim()) s += " " + capFirst(fmDet.trim()) + ".";
+    return s;
   }
-  let phrase = isES
-    ? "Estenosis foraminal " + wFem[fmK]
-    : capFirst(wFem[fmK]) + " foraminal stenosis";
-  if (fmDet && fmDet.trim()) phrase += " " + (isES ? "a nivel " : "at ") + fmDet.trim();
-  return phrase + ".";
+
+  // Group by level
+  const byLevel = {};
+  valid.forEach(it => { (byLevel[it.level] = byLevel[it.level] || []).push(it); });
+  const levelKeys = Object.keys(byLevel).sort();
+
+  // Per-level phrase: "side1 grade1" + ("e/y" + "side2 grade2")*
+  const perLevelPhrases = levelKeys.map(lvl => {
+    const items = byLevel[lvl];
+    const phrases = items.map(it => {
+      const sideTxt = sideWord[it.side] || "";
+      const gradeTxt = wFem[it.grade] || it.grade;
+      return (sideTxt + " " + gradeTxt).trim();
+    });
+    let joined;
+    if (phrases.length === 1) joined = phrases[0];
+    else if (phrases.length === 2) {
+      // Spanish: "y" → "e" if next word starts with "i" sound
+      const conj = isES
+        ? (phrases[1].match(/^i/i) ? " e " : " y ")
+        : " and ";
+      joined = phrases[0] + conj + phrases[1];
+    } else {
+      const last = phrases[phrases.length - 1];
+      const conj = isES
+        ? (last.match(/^i/i) ? " e " : " y ")
+        : " and ";
+      joined = phrases.slice(0, -1).join(", ") + conj + last;
+    }
+    return lvl + " " + joined;
+  });
+
+  // Join levels
+  let levelJoined;
+  if (perLevelPhrases.length === 1) levelJoined = perLevelPhrases[0];
+  else if (perLevelPhrases.length === 2) levelJoined = perLevelPhrases.join(isES ? " y " : " and ");
+  else levelJoined = perLevelPhrases.slice(0, -1).join(", ") + (isES ? " y " : " and ") + perLevelPhrases[perLevelPhrases.length - 1];
+
+  let result = isES
+    ? "Estenosis foraminal en " + levelJoined + "."
+    : "Foraminal stenosis at " + levelJoined + ".";
+  if (fmDet && fmDet.trim()) result += " " + capFirst(fmDet.trim()) + ".";
+  return result;
 }
 
 /* ===================== Lumbar spine structured template (3.1 estructurado) =====================
@@ -2515,8 +2658,23 @@ const LUMBAR_DEF = {
             type: "choice", options: HERNIA_LOC_OPTS },
           { id: "size",       label: { en: "Size (mm)",     es: "Tamaño (mm)" },
             type: "text", placeholder: "8" },
-          { id: "compromise", label: { en: "Compromise / nerve contact", es: "Compromiso / contacto radicular" },
-            type: "text", placeholder: "ej. contacta con la raíz S1 izquierda" }
+          { id: "neural",     label: { en: "Neural impact", es: "Afectación neural" },
+            type: "choice", options: [
+              { k: "no",      v: { en: "None / contact only",        es: "Ninguno / solo contacto" }, neutral: true },
+              { k: "contact", v: { en: "Contact, no displacement",   es: "Contacto sin desplazamiento" } },
+              { k: "root",    v: { en: "Root compression",           es: "Compresión radicular" } },
+              { k: "central", v: { en: "Cauda equina compression",   es: "Compresión de cola de caballo" } },
+              { k: "both",    v: { en: "Cauda equina + root",        es: "Cola de caballo + raíz" } }
+            ] },
+          { id: "root_side",  label: { en: "Root side (if applicable)", es: "Lado de la raíz (si aplica)" },
+            type: "choice", options: [
+              { k: "auto",  v: { en: "From hernia loc.", es: "Igual que localización" }, neutral: true },
+              { k: "r",     v: { en: "Right",            es: "Derecha" } },
+              { k: "l",     v: { en: "Left",             es: "Izquierda" } },
+              { k: "bilat", v: { en: "Bilateral",        es: "Bilateral" } }
+            ] },
+          { id: "compromise", label: { en: "Additional compromise / notes", es: "Compromiso adicional / notas" },
+            type: "text", placeholder: "ej. radiculopatía L5 clínica" }
         ] }
     ]},
     { titleKey: "section_lumbar_stenosis", fields: [
@@ -2529,17 +2687,29 @@ const LUMBAR_DEF = {
           { k: "mod",  v: { en: "Moderate", es: "Moderada" } },
           { k: "sev",  v: { en: "Severe",   es: "Severa" } }
         ] },
-      { id: "foram_sten",
-        label: { en: "Foraminal stenosis", es: "Estenosis foraminal" },
-        type: "choice",
-        options: [
-          { k: "no",   v: { en: "None",     es: "Ninguna" }, neutral: true },
-          { k: "mild", v: { en: "Mild",     es: "Leve" } },
-          { k: "mod",  v: { en: "Moderate", es: "Moderada" } },
-          { k: "sev",  v: { en: "Severe",   es: "Severa" } }
+      { id: "foram_stenoses",
+        label: { en: "Foraminal stenosis (per level + side)", es: "Estenosis foraminal (por nivel + lado)" },
+        itemLabel: { en: "Foraminal", es: "Foraminal" },
+        addLabel:  { en: "+ Add foraminal stenosis", es: "+ Añadir estenosis foraminal" },
+        type: "list",
+        itemFields: [
+          { id: "level", label: { en: "Level", es: "Nivel" },
+            type: "choice", options: LUMBAR_LEVELS_OPTS },
+          { id: "side",  label: { en: "Side",  es: "Lado" },
+            type: "choice", options: [
+              { k: "bilat", v: { en: "Bilateral", es: "Bilateral" }, neutral: true },
+              { k: "r",     v: { en: "Right",     es: "Derecha" } },
+              { k: "l",     v: { en: "Left",      es: "Izquierda" } }
+            ] },
+          { id: "grade", label: { en: "Severity", es: "Severidad" },
+            type: "choice", options: [
+              { k: "mild", v: { en: "Mild",     es: "Leve" } },
+              { k: "mod",  v: { en: "Moderate", es: "Moderada" } },
+              { k: "sev",  v: { en: "Severe",   es: "Severa" } }
+            ] }
         ] },
       { id: "foram_detail",
-        label: { en: "Foraminal detail (level, side)", es: "Detalle foraminal (nivel, lado)" },
+        label: { en: "Additional foraminal notes (free text)", es: "Notas foraminales adicionales (texto libre)" },
         optional: true,
         type: "text",
         free: { ph: "ph_describe" } }
@@ -2619,34 +2789,60 @@ const LUMBAR_DEF = {
     L_.push("##H##" + t.rep_findings + "##/H##");
     L_.push("");
 
-    // === Alignment ===
+    // === Alignment (with listesis-aware logic) ===
     const curvK    = optKey("curvatura");
     const curvDet  = textOf("curvatura_detalle");
-    if (!curvK || curvK === "normal") {
-      if (curvDet && curvDet.trim()) {
-        L_.push(cap(curvDet.trim()) + ".");
-        L_.push(isES ? "Cuerpos vertebrales de morfología normal." : "Vertebral bodies of normal morphology.");
-      } else {
+    const listK    = optKey("listesis");
+    const hasListesis = listK && listK !== "no";
+
+    const buildCurvBase = () => {
+      if (curvK === "rect") return isES ? "Rectificación de la lordosis " + spineLabelEs + " fisiológica" : "Loss of physiological " + spineLabelEn + " lordosis";
+      if (curvK === "kyph") return isES ? "Cifosis " + spineLabelEs : (isDorso ? "Thoracolumbar kyphosis" : "Lumbar kyphosis");
+      if (curvK === "scol") return isES ? "Escoliosis " + spineLabelEs : (isDorso ? "Thoracolumbar scoliosis" : "Lumbar scoliosis");
+      return "";
+    };
+
+    const listSentence = renderListesisSentence(
+      listK, optKey("listesis_level"), optKey("listesis_grade"),
+      textOf("listesis_detail"), isES);
+
+    if (hasListesis) {
+      // Listesis IS an alignment abnormality — produce a coherent block
+      if (!curvK || curvK === "normal") {
+        // Focal alteration: the listesis itself is the alignment finding
+        if (listSentence) L_.push(listSentence);
+        if (curvDet && curvDet.trim()) L_.push(cap(curvDet.trim()) + ".");
         L_.push(isES
-          ? "Cuerpos vertebrales alineados, de morfología normal."
-          : "Vertebral bodies aligned, normal morphology.");
+          ? "Resto de cuerpos vertebrales conservados, de morfología normal."
+          : "Remaining vertebral bodies preserved, normal morphology.");
+      } else {
+        // Both global curvature alteration AND listesis
+        const curvBase = buildCurvBase();
+        const fullCurv = curvDet && curvDet.trim() ? curvBase + " " + curvDet.trim() : curvBase;
+        L_.push(fullCurv + ".");
+        if (listSentence) L_.push(listSentence);
+        L_.push(isES ? "Cuerpos vertebrales de morfología normal." : "Vertebral bodies of normal morphology.");
       }
     } else {
-      let curvBase;
-      if (curvK === "rect") curvBase = isES ? "Rectificación de la lordosis " + spineLabelEs + " fisiológica" : "Loss of physiological " + spineLabelEn + " lordosis";
-      else if (curvK === "kyph") curvBase = isES ? "Cifosis " + spineLabelEs : (isDorso ? "Thoracolumbar kyphosis" : "Lumbar kyphosis");
-      else if (curvK === "scol") curvBase = isES ? "Escoliosis " + spineLabelEs : (isDorso ? "Thoracolumbar scoliosis" : "Lumbar scoliosis");
-      else curvBase = "";
-      const fullCurv = curvDet && curvDet.trim() ? curvBase + " " + curvDet.trim() : curvBase;
-      L_.push(fullCurv + ".");
-      L_.push(isES ? "Cuerpos vertebrales de morfología normal." : "Vertebral bodies of normal morphology.");
+      // No listesis — original logic
+      if (!curvK || curvK === "normal") {
+        if (curvDet && curvDet.trim()) {
+          L_.push(cap(curvDet.trim()) + ".");
+          L_.push(isES ? "Cuerpos vertebrales de morfología normal." : "Vertebral bodies of normal morphology.");
+        } else {
+          L_.push(isES
+            ? "Cuerpos vertebrales alineados, de morfología normal."
+            : "Vertebral bodies aligned, normal morphology.");
+        }
+      } else {
+        const curvBase = buildCurvBase();
+        const fullCurv = curvDet && curvDet.trim() ? curvBase + " " + curvDet.trim() : curvBase;
+        L_.push(fullCurv + ".");
+        L_.push(isES ? "Cuerpos vertebrales de morfología normal." : "Vertebral bodies of normal morphology.");
+      }
+      // Standalone listesis detail (free text) if no listesis option set
+      if (listSentence) L_.push(listSentence);
     }
-
-    // Listesis
-    const listSentence = renderListesisSentence(
-      optKey("listesis"), optKey("listesis_level"), optKey("listesis_grade"),
-      textOf("listesis_detail"), isES);
-    if (listSentence) L_.push(listSentence);
 
     L_.push("");
 
@@ -2707,26 +2903,27 @@ const LUMBAR_DEF = {
     const hList = listItems("hernias");
     const validHernias = hList.filter(h => h && h.type && h.type !== "no");
 
-    renderHerniaSentences(validHernias, HERNIA_LOC_OPTS, isES).forEach(s => L_.push(s));
+    renderHerniaSentences(validHernias, HERNIA_LOC_OPTS, isES, "lumbar").forEach(s => L_.push(s));
     if (validHernias.length > 0) L_.push("");
 
-    // === Stenosis: per-level for canal, single grade for foraminal ===
+    // === Stenosis: per-level for canal, per-level + per-side list for foraminal ===
     const canalByLevel = levelGrades("canal_sten");
     const canalEntries = Object.keys(canalByLevel);
     const hasCanalSten = canalEntries.length > 0;
     const hasHernia = validHernias.length > 0;
 
     const canalLine = renderCanalStenosisLine(canalByLevel, LUMBAR_LEVELS_OPTS.map(o => o.k), hasHernia, isES);
+    const neuralAxisCompressed = validHernias.some(hh => hh.neural === "central" || hh.neural === "both");
     if (canalLine) {
       L_.push(canalLine);
-    } else {
+    } else if (!neuralAxisCompressed) {
       L_.push(isES
         ? "No se observa compromiso significativo del calibre del canal raquídeo."
         : "No significant compromise of the spinal canal caliber.");
     }
 
-    const fmK = optKey("foram_sten");
-    L_.push(renderForaminalLine(fmK, textOf("foram_detail"), isES, "calibre de los agujeros de conjunción"));
+    const foramList = listItems("foram_stenoses");
+    L_.push(renderForaminalLine(foramList, textOf("foram_detail"), isES, "calibre de los agujeros de conjunción"));
 
     L_.push("");
 
@@ -2735,9 +2932,11 @@ const LUMBAR_DEF = {
     if (conoFree && conoFree.trim()) {
       L_.push(conoFree.trim());
     } else {
-      L_.push(isES
-        ? "Cono medular y fibras de la cola de caballo de disposición normal."
-        : "Conus medullaris and cauda equina of normal disposition.");
+      const caudaCompressed = validHernias.some(hh => hh.neural === "central" || hh.neural === "both");
+      L_.push(caudaCompressed
+        ? (isES ? "Cono medular de disposición normal." : "Conus medullaris of normal disposition.")
+        : (isES ? "Cono medular y fibras de la cola de caballo de disposición normal."
+                : "Conus medullaris and cauda equina of normal disposition."));
     }
     const otherFree = freeText("other_findings");
     if (otherFree && otherFree.trim()) L_.push(otherFree.trim());
@@ -2782,9 +2981,10 @@ const LUMBAR_DEF = {
       validHernias.forEach(h => {
         const typeWordEs = h.type === "prot" ? "protrusión" : h.type === "extr" ? "extrusión" : "hernia migrada";
         const typeWordEn = h.type === "prot" ? "disc protrusion" : h.type === "extr" ? "disc extrusion" : "migrated disc extrusion";
-        cParts.push(isES
+        const np = herniaNeuralPhrase(h, isES, "lumbar", true);
+        cParts.push((isES
           ? typeWordEs + " discal" + (h.level ? " " + h.level : "")
-          : typeWordEn + (h.level ? " at " + h.level : ""));
+          : typeWordEn + (h.level ? " at " + h.level : "")) + (np ? " " + np : ""));
       });
       if (hasCanalSten) {
         const phrase = stenosisPerLevelPhrase(canalByLevel, LUMBAR_LEVELS_OPTS.map(o => o.k), isES);
@@ -2792,10 +2992,9 @@ const LUMBAR_DEF = {
           ? "estenosis del canal raquídeo " + phrase
           : "spinal canal stenosis: " + phrase);
       }
-      if (fmK && fmK !== "no") {
-        cParts.push(isES
-          ? "estenosis foraminal " + wFem[fmK]
-          : wFem[fmK] + " foraminal stenosis");
+      const foramListConcl = listItems("foram_stenoses").filter(it => it && it.level && it.grade);
+      if (foramListConcl.length > 0) {
+        cParts.push(isES ? "estenosis foraminal" : "foraminal stenosis");
       }
       if (cParts.length === 0) {
         L_.push(isES
@@ -2979,9 +3178,24 @@ const CERVICAL_DEF = {
             type: "choice", options: HERNIA_LOC_OPTS },
           { id: "size",       label: { en: "Size (mm)",     es: "Tamaño (mm)" },
             type: "text", placeholder: "5" },
-          { id: "compromise", label: { en: "Compromise / nerve contact",
-                                       es: "Compromiso / contacto radicular" },
-            type: "text", placeholder: "ej. contacta con la raíz C6 izquierda" }
+          { id: "neural",     label: { en: "Neural impact", es: "Afectación neural" },
+            type: "choice", options: [
+              { k: "no",      v: { en: "None / contact only",        es: "Ninguno / solo contacto" }, neutral: true },
+              { k: "contact", v: { en: "Contact, no displacement",   es: "Contacto sin desplazamiento" } },
+              { k: "root",    v: { en: "Root compression",           es: "Compresión radicular" } },
+              { k: "central", v: { en: "Spinal cord compression",    es: "Compresión medular" } },
+              { k: "both",    v: { en: "Cord + root compression",    es: "Compresión medular + raíz" } }
+            ] },
+          { id: "root_side",  label: { en: "Root side (if applicable)", es: "Lado de la raíz (si aplica)" },
+            type: "choice", options: [
+              { k: "auto",  v: { en: "From hernia loc.", es: "Igual que localización" }, neutral: true },
+              { k: "r",     v: { en: "Right",            es: "Derecha" } },
+              { k: "l",     v: { en: "Left",             es: "Izquierda" } },
+              { k: "bilat", v: { en: "Bilateral",        es: "Bilateral" } }
+            ] },
+          { id: "compromise", label: { en: "Additional compromise / notes",
+                                       es: "Compromiso adicional / notas" },
+            type: "text", placeholder: "ej. radiculopatía C6 clínica" }
         ] }
     ]},
     { titleKey: "section_lumbar_stenosis", fields: [
@@ -2994,18 +3208,30 @@ const CERVICAL_DEF = {
           { k: "mod",  v: { en: "Moderate", es: "Moderada" } },
           { k: "sev",  v: { en: "Severe",   es: "Severa" } }
         ] },
-      { id: "foram_sten",
-        label: { en: "Foraminal stenosis", es: "Estenosis foraminal" },
-        type: "choice",
-        options: [
-          { k: "no",   v: { en: "None",     es: "Ninguna" }, neutral: true },
-          { k: "mild", v: { en: "Mild",     es: "Leve" } },
-          { k: "mod",  v: { en: "Moderate", es: "Moderada" } },
-          { k: "sev",  v: { en: "Severe",   es: "Severa" } }
+      { id: "foram_stenoses",
+        label: { en: "Foraminal stenosis (per level + side)", es: "Estenosis foraminal (por nivel + lado)" },
+        itemLabel: { en: "Foraminal", es: "Foraminal" },
+        addLabel:  { en: "+ Add foraminal stenosis", es: "+ Añadir estenosis foraminal" },
+        type: "list",
+        itemFields: [
+          { id: "level", label: { en: "Level", es: "Nivel" },
+            type: "choice", options: CERVICAL_LEVELS_OPTS },
+          { id: "side",  label: { en: "Side",  es: "Lado" },
+            type: "choice", options: [
+              { k: "bilat", v: { en: "Bilateral", es: "Bilateral" }, neutral: true },
+              { k: "r",     v: { en: "Right",     es: "Derecha" } },
+              { k: "l",     v: { en: "Left",      es: "Izquierda" } }
+            ] },
+          { id: "grade", label: { en: "Severity", es: "Severidad" },
+            type: "choice", options: [
+              { k: "mild", v: { en: "Mild",     es: "Leve" } },
+              { k: "mod",  v: { en: "Moderate", es: "Moderada" } },
+              { k: "sev",  v: { en: "Severe",   es: "Severa" } }
+            ] }
         ] },
       { id: "foram_detail",
-        label: { en: "Foraminal detail (level, side)",
-                 es: "Detalle foraminal (nivel, lado)" },
+        label: { en: "Additional foraminal notes (free text)",
+                 es: "Notas foraminales adicionales (texto libre)" },
         optional: true,
         type: "text",
         free: { ph: "ph_describe" } }
@@ -3085,34 +3311,55 @@ const CERVICAL_DEF = {
     L_.push("##H##" + t.rep_findings + "##/H##");
     L_.push("");
 
-    // === Alignment ===
+    // === Alignment (with listesis-aware logic) ===
     const curvK    = optKey("curvatura");
     const curvDet  = textOf("curvatura_detalle");
-    if (!curvK || curvK === "normal") {
-      if (curvDet && curvDet.trim()) {
-        L_.push(cap(curvDet.trim()) + ".");
-        L_.push(isES ? "Cuerpos vertebrales de morfología normal." : "Vertebral bodies of normal morphology.");
-      } else {
+    const listK    = optKey("listesis");
+    const hasListesis = listK && listK !== "no";
+
+    const buildCurvBase = () => {
+      if (curvK === "rect") return isES ? "Rectificación de la lordosis cervical fisiológica" : "Loss of physiological cervical lordosis";
+      if (curvK === "kyph") return isES ? "Cifosis cervical" : "Cervical kyphosis";
+      if (curvK === "scol") return isES ? "Escoliosis cervical" : "Cervical scoliosis";
+      return "";
+    };
+
+    const listSentence = renderListesisSentence(
+      listK, optKey("listesis_level"), optKey("listesis_grade"),
+      textOf("listesis_detail"), isES);
+
+    if (hasListesis) {
+      if (!curvK || curvK === "normal") {
+        if (listSentence) L_.push(listSentence);
+        if (curvDet && curvDet.trim()) L_.push(cap(curvDet.trim()) + ".");
         L_.push(isES
-          ? "Cuerpos vertebrales alineados, de morfología normal."
-          : "Vertebral bodies aligned, normal morphology.");
+          ? "Resto de cuerpos vertebrales conservados, de morfología normal."
+          : "Remaining vertebral bodies preserved, normal morphology.");
+      } else {
+        const curvBase = buildCurvBase();
+        const fullCurv = curvDet && curvDet.trim() ? curvBase + " " + curvDet.trim() : curvBase;
+        L_.push(fullCurv + ".");
+        if (listSentence) L_.push(listSentence);
+        L_.push(isES ? "Cuerpos vertebrales de morfología normal." : "Vertebral bodies of normal morphology.");
       }
     } else {
-      let curvBase;
-      if (curvK === "rect") curvBase = isES ? "Rectificación de la lordosis cervical fisiológica" : "Loss of physiological cervical lordosis";
-      else if (curvK === "kyph") curvBase = isES ? "Cifosis cervical" : "Cervical kyphosis";
-      else if (curvK === "scol") curvBase = isES ? "Escoliosis cervical" : "Cervical scoliosis";
-      else curvBase = "";
-      const fullCurv = curvDet && curvDet.trim() ? curvBase + " " + curvDet.trim() : curvBase;
-      L_.push(fullCurv + ".");
-      L_.push(isES ? "Cuerpos vertebrales de morfología normal." : "Vertebral bodies of normal morphology.");
+      if (!curvK || curvK === "normal") {
+        if (curvDet && curvDet.trim()) {
+          L_.push(cap(curvDet.trim()) + ".");
+          L_.push(isES ? "Cuerpos vertebrales de morfología normal." : "Vertebral bodies of normal morphology.");
+        } else {
+          L_.push(isES
+            ? "Cuerpos vertebrales alineados, de morfología normal."
+            : "Vertebral bodies aligned, normal morphology.");
+        }
+      } else {
+        const curvBase = buildCurvBase();
+        const fullCurv = curvDet && curvDet.trim() ? curvBase + " " + curvDet.trim() : curvBase;
+        L_.push(fullCurv + ".");
+        L_.push(isES ? "Cuerpos vertebrales de morfología normal." : "Vertebral bodies of normal morphology.");
+      }
+      if (listSentence) L_.push(listSentence);
     }
-
-    // Listesis
-    const listSentence = renderListesisSentence(
-      optKey("listesis"), optKey("listesis_level"), optKey("listesis_grade"),
-      textOf("listesis_detail"), isES);
-    if (listSentence) L_.push(listSentence);
 
     L_.push("");
 
@@ -3210,26 +3457,27 @@ const CERVICAL_DEF = {
     const hList = listItems("hernias");
     const validHernias = hList.filter(h => h && h.type && h.type !== "no");
 
-    renderHerniaSentences(validHernias, HERNIA_LOC_OPTS, isES).forEach(s => L_.push(s));
+    renderHerniaSentences(validHernias, HERNIA_LOC_OPTS, isES, "cervical").forEach(s => L_.push(s));
     if (validHernias.length > 0) L_.push("");
 
-    // === Stenosis: per-level for canal, single grade for foraminal ===
+    // === Stenosis: per-level for canal, per-level + per-side list for foraminal ===
     const canalByLevel = levelGrades("canal_sten");
     const canalEntries = Object.keys(canalByLevel);
     const hasCanalSten = canalEntries.length > 0;
     const hasHernia = validHernias.length > 0;
 
     const canalLine = renderCanalStenosisLine(canalByLevel, CERVICAL_LEVELS_OPTS.map(o => o.k), hasHernia, isES);
+    const neuralAxisCompressed = validHernias.some(hh => hh.neural === "central" || hh.neural === "both");
     if (canalLine) {
       L_.push(canalLine);
-    } else {
+    } else if (!neuralAxisCompressed) {
       L_.push(isES
         ? "Canal raquídeo de diámetros no significativamente comprometidos."
         : "Spinal canal caliber unremarkable.");
     }
 
-    const fmK = optKey("foram_sten");
-    L_.push(renderForaminalLine(fmK, textOf("foram_detail"), isES, "calibre foraminal"));
+    const foramList = listItems("foram_stenoses");
+    L_.push(renderForaminalLine(foramList, textOf("foram_detail"), isES, "calibre foraminal"));
 
     L_.push("");
 
@@ -3250,9 +3498,11 @@ const CERVICAL_DEF = {
       }
       L_.push(mielPhrase + ".");
     } else {
-      L_.push(isES
-        ? "Cordón medular de grosor, morfología y señal normal."
-        : "Spinal cord normal in thickness, morphology and signal.");
+      const cordCompressed = validHernias.some(hh => hh.neural === "central" || hh.neural === "both");
+      L_.push(cordCompressed
+        ? (isES ? "Cordón medular de señal normal, sin signos de mielopatía." : "Spinal cord of normal signal, without signs of myelopathy.")
+        : (isES ? "Cordón medular de grosor, morfología y señal normal."
+                : "Spinal cord normal in thickness, morphology and signal."));
     }
 
     // Unión craneocervical
@@ -3319,9 +3569,10 @@ const CERVICAL_DEF = {
       validHernias.forEach(h => {
         const typeWordEs = h.type === "prot" ? "protrusión" : h.type === "extr" ? "extrusión" : "hernia migrada";
         const typeWordEn = h.type === "prot" ? "disc protrusion" : h.type === "extr" ? "disc extrusion" : "migrated disc extrusion";
-        cParts.push(isES
+        const np = herniaNeuralPhrase(h, isES, "cervical", true);
+        cParts.push((isES
           ? typeWordEs + " discal" + (h.level ? " " + h.level : "")
-          : typeWordEn + (h.level ? " at " + h.level : ""));
+          : typeWordEn + (h.level ? " at " + h.level : "")) + (np ? " " + np : ""));
       });
       if (hasCanalSten) {
         const phrase = stenosisPerLevelPhrase(canalByLevel, CERVICAL_LEVELS_OPTS.map(o => o.k), isES);
@@ -3329,10 +3580,9 @@ const CERVICAL_DEF = {
           ? "estenosis del canal raquídeo " + phrase
           : "spinal canal stenosis: " + phrase);
       }
-      if (fmK && fmK !== "no") {
-        cParts.push(isES
-          ? "estenosis foraminal " + wFem[fmK]
-          : wFem[fmK] + " foraminal stenosis");
+      const foramListConcl = listItems("foram_stenoses").filter(it => it && it.level && it.grade);
+      if (foramListConcl.length > 0) {
+        cParts.push(isES ? "estenosis foraminal" : "foraminal stenosis");
       }
       if (cordonK === "mielopatia" || (cordonFree && cordonFree.trim() && cordonFree.toLowerCase().includes("mielo"))) {
         const cordonLvlsC = multiSel("cordon_level");
@@ -3559,7 +3809,7 @@ const BRAIN_METS_DEF = {
             ? "de " + l.size.trim() + " mm"
             : l.size.trim() + " mm");
         }
-        let sentence = (idx + 1) + ") " + parts.join(", ");
+        let sentence = (idx + 1) + ")" + (parts.length ? " " + parts.join(", ") : "");
         if (l.slice && l.slice.trim()) sentence += " (" + l.slice.trim() + ")";
         if (l.extra && l.extra.trim()) sentence += "; " + l.extra.trim();
         L_.push(sentence + ".");
@@ -4022,7 +4272,7 @@ const BRAIN_METS_FU_DEF = {
         if (l.change && changeWords[l.change]) {
           parts.push(changeWords[l.change]);
         }
-        let sentence = (idx + 1) + ") " + parts.join(", ");
+        let sentence = (idx + 1) + ")" + (parts.length ? " " + parts.join(", ") : "");
         if (l.slice && l.slice.trim()) sentence += " (" + l.slice.trim() + ")";
         if (l.extra && l.extra.trim()) sentence += "; " + l.extra.trim();
         L_.push(sentence + ".");
@@ -4042,7 +4292,7 @@ const BRAIN_METS_FU_DEF = {
         if (l.size && l.size.trim()) {
           parts.push(isES ? "de " + l.size.trim() + " mm" : l.size.trim() + " mm");
         }
-        let sentence = (idx + 1) + ") " + parts.join(", ");
+        let sentence = (idx + 1) + ")" + (parts.length ? " " + parts.join(", ") : "");
         if (l.slice && l.slice.trim()) sentence += " (" + l.slice.trim() + ")";
         if (l.extra && l.extra.trim()) sentence += "; " + l.extra.trim();
         L_.push(sentence + ".");
