@@ -945,8 +945,8 @@ const UI = {
     landing_col_change: "Cambio clave",
     landing_npc: "Nasofaringe",
     landing_npc_change: "T3 exige invasión ósea inequívoca · iENE radiológica avanzada = N3 · M1a/M1b por número",
-    landing_hpv: "Orofaringe HPV+",
-    landing_hpv_change: "iENE inequívoca incorporada como criterio cN2/cN3",
+    landing_hpv: "Orofaringe (p16+ / p16−)",
+    landing_hpv_change: "p16+: iENE inequívoca como criterio cN2/cN3 (v9). p16−: sin cambios (8ª). p16 pendiente: estadificación dual",
     landing_sal: "Glándula salival",
     landing_sal_change: "Sistema unificado mayores+menores · T3 con extensión extraparenquimatosa · N simplificado (N1/N2)",
     landing_sino: "Sinonasal",
@@ -1022,8 +1022,8 @@ const UI = {
     landing_col_change: "Key change",
     landing_npc: "Nasopharynx",
     landing_npc_change: "T3 requires unequivocal bone invasion · advanced radiologic iENE = N3 · M1a/M1b by lesion count",
-    landing_hpv: "HPV+ oropharynx",
-    landing_hpv_change: "Unequivocal iENE incorporated as cN2/cN3 criterion",
+    landing_hpv: "Oropharynx (p16+ / p16−)",
+    landing_hpv_change: "p16+: unequivocal iENE as cN2/cN3 criterion (v9). p16−: unchanged (8th). p16 pending: dual staging",
     landing_sal: "Salivary gland",
     landing_sal_change: "Unified major+minor system · T3 with extraparenchymal extension · simplified N (N1/N2)",
     landing_sino: "Sinonasal",
@@ -1741,125 +1741,166 @@ SITES.npc = {
 </script>
 <script>
 /* ============================================================
-   SITE: HPV-ASSOCIATED OROPHARYNX (p16+) — AJCC v9, eff. 1-Jan-2026
+   SITE: OROPHARYNX — p16+ AJCC v9 (eff. 1-Jan-2026) · p16− AJCC 8th · pending = dual staging
    ============================================================ */
 SITES.hpv_op = {
-  label: { es: "Orofaringe HPV-asociada (p16+)", en: "HPV-associated Oropharynx (p16+)" },
-  version: "AJCC v9 · 2026",
+  label: { es: "Orofaringe (p16+ / p16− / pendiente)", en: "Oropharynx (p16+ / p16− / pending)" },
+  version: "p16+ AJCC v9 · p16− AJCC 8ª",
   summary: {
-    es: "Carcinoma orofaríngeo p16+. Cambio mayor en N (cN): la iENE inequívoca incorporada como criterio para N2/N3.",
-    en: "p16+ oropharyngeal carcinoma. Major change in cN: unequivocal iENE now a criterion for N2/N3."
+    es: "Carcinoma de orofaringe. p16+ → AJCC v9 (2026, iENE inequívoca como criterio cN2/cN3). p16− → AJCC 8ª (sin cambios en v9/UICC 9). Si el p16 está pendiente, el informe da la estadificación de ambos escenarios.",
+    en: "Oropharyngeal carcinoma. p16+ → AJCC v9 (2026, unequivocal iENE as cN2/cN3 criterion). p16− → AJCC 8th (unchanged in v9/UICC 9). If p16 is pending, the report gives staging for both scenarios."
   },
 
   category: "throat",
   pitfalls: {
     es: [
-      'Aplicar el sistema sin confirmar p16+ por inmunohistoquímica.',
-      'No reconocer un primario pequeño en BOT (base de lengua) o criptos amigdalinas.',
-      'Subestimar iENE inequívoca en cN — ahora sube de cN1 a cN2 (cambio v9).',
-      'Confundir contacto carotídeo con encajamiento — T4 requiere >270°.'
+      'El estado p16/VPH decide el sistema: no cerrar el estadio sin él. Con p16 pendiente, informar ambos escenarios.',
+      'p16 por IHQ como subrogado: positivo si tinción nuclear y citoplasmática difusa y fuerte (≥75%).',
+      'p16−: pterigoideo MEDIAL = T4a; pterigoideo LATERAL, láminas pterigoides, nasofaringe lateral, base de cráneo o encajamiento carotídeo = T4b. En p16+ todo ello es T4.',
+      'La extensión mucosa de base de lengua/valécula a la superficie lingual de la epiglotis NO es invasión laríngea (es T3, no T4).',
+      'p16−: el número de ganglios ipsilaterales importa (único ≤3 cm N1, único 3–6 cm N2a, múltiples N2b). En p16+ no.',
+      'p16− cN3b exige ENE clínica franca (AJCC 8ª); la iENE aislada la apoya pero debe correlacionarse con la exploración.',
+      'p16+: iENE inequívoca en ganglios ipsilaterales ≤6 cm sube de cN1 a cN2 (cambio v9).',
+      'Contacto carotídeo ≠ encajamiento: T4/T4b requiere >270°.',
+      'No pasar por alto un primario pequeño en base de lengua o criptas amigdalinas (cT0 en p16+).'
     ],
     en: [
-      'Applying the system without IHC-confirmed p16+.',
-      'Missing a small primary in BOT or tonsillar crypts.',
-      'Underestimating unequivocal iENE in cN — now upgrades cN1 to cN2 (v9 change).',
-      'Confusing carotid contact with encasement — T4 requires >270°.'
+      'p16/HPV status decides the system: do not finalize stage without it. If p16 is pending, report both scenarios.',
+      'p16 IHC as surrogate: positive if diffuse strong nuclear and cytoplasmic staining (≥75%).',
+      'p16−: MEDIAL pterygoid = T4a; LATERAL pterygoid, pterygoid plates, lateral nasopharynx, skull base or carotid encasement = T4b. In p16+ all of these are T4.',
+      'Mucosal extension from base of tongue/vallecula to the lingual surface of the epiglottis is NOT laryngeal invasion (T3, not T4).',
+      'p16−: number of ipsilateral nodes matters (single ≤3 cm N1, single 3–6 cm N2a, multiple N2b). Not in p16+.',
+      'p16− cN3b requires clinically overt ENE (AJCC 8th); isolated iENE supports it but must be correlated with examination.',
+      'p16+: unequivocal iENE in ipsilateral nodes ≤6 cm upgrades cN1 to cN2 (v9 change).',
+      'Carotid contact ≠ encasement: T4/T4b requires >270°.',
+      'Do not miss a small primary in base of tongue or tonsillar crypts (cT0 in p16+).'
     ]
   },
   ddx: {
     es: [
-      'Carcinoma escamoso de orofaringe HPV-independiente (sistema diferente, peor pronóstico).',
-      'Linfoma del anillo de Waldeyer (más simétrico, multinivel).',
-      'Carcinoma de glándula salival menor (palatino, BOT).',
-      'Tumores menores: rabdomiosarcoma, sarcoma sinovial.'
+      'Linfoma del anillo de Waldeyer (más simétrico, multinivel, adenopatías homogéneas).',
+      'Carcinoma de glándula salival menor (paladar blando, base de lengua).',
+      'Hiperplasia linfoide amigdalar / asimetría amigdalar benigna.',
+      'Menos frecuentes: rabdomiosarcoma, sarcoma sinovial.'
     ],
     en: [
-      'HPV-independent oropharyngeal SCC (different system, worse prognosis).',
-      'Waldeyer ring lymphoma (more symmetric, multi-level).',
-      'Minor salivary gland carcinoma (palatal, BOT).',
+      'Waldeyer ring lymphoma (more symmetric, multi-level, homogeneous nodes).',
+      'Minor salivary gland carcinoma (soft palate, base of tongue).',
+      'Tonsillar lymphoid hyperplasia / benign tonsillar asymmetry.',
       'Less common: rhabdomyosarcoma, synovial sarcoma.'
     ]
   },
 
   examples: [
     {
-      label: { es: "cT2 cN2 — iENE en ipsi (cambio v9)", en: "cT2 cN2 — iENE in ipsi (v9 change)" },
-      description: { es: "Tumor 3 cm, ganglio ipsilateral 4 cm con iENE inequívoca. Antes (8th) era cN1; en v9 sube a cN2.", en: "Tumor 3 cm, ipsilateral node 4 cm with unequivocal iENE. Previously (8th) cN1; v9 upgrades to cN2." },
-      answers: {"p16_status": "pos", "no_primary_visible": "no", "tumor_size_cm": "3.0", "epiglottic_lingual_surface": "no", "nodes_present": "yes", "nodes_laterality": "uni", "max_node_size_cm": "4.0", "ene_unequivocal": "yes", "m_status": "m0"}
+      label: { es: "p16 pendiente — amígdala 3 cm, ganglio único 4 cm", en: "p16 pending — tonsil 3 cm, single 4 cm node" },
+      description: { es: "Mismo caso: p16+ cT2 cN1 (estadio I) vs p16− cT2 cN2a (estadio IVA). El informe da ambos.", en: "Same case: p16+ cT2 cN1 (stage I) vs p16− cT2 cN2a (stage IVA). Report gives both." },
+      answers: {"p16_status": "unk", "no_primary_visible": "no", "subsite": "tonsil", "side": "r", "tumor_size_cm": "3", "epiglottic_lingual_surface": "no", "t4_invasion": [], "nodes_present": "yes", "nodes_laterality": "uni", "nodes_count": "single", "max_node_size_cm": "4", "ene_unequivocal": "no", "m_status": "m0"}
     },
     {
-      label: { es: "cT0 cN1 — primario oculto p16+", en: "cT0 cN1 — occult p16+ primary" },
-      description: { es: "Adenopatía cervical p16+ sin primario identificable en imagen (probable BOT/criptos amigdalinas).", en: "p16+ cervical adenopathy without identifiable primary on imaging (likely BOT/tonsillar crypts)." },
+      label: { es: "p16+ cT2 cN2 — iENE ipsilateral (cambio v9)", en: "p16+ cT2 cN2 — ipsilateral iENE (v9 change)" },
+      description: { es: "Tumor 3 cm, ganglio ipsilateral 4 cm con iENE inequívoca. En 8ª era cN1; en v9 sube a cN2.", en: "Tumor 3 cm, ipsilateral 4 cm node with unequivocal iENE. cN1 in 8th; v9 upgrades to cN2." },
+      answers: {"p16_status": "pos", "no_primary_visible": "no", "subsite": "bot", "side": "l", "tumor_size_cm": "3.0", "epiglottic_lingual_surface": "no", "nodes_present": "yes", "nodes_laterality": "uni", "max_node_size_cm": "4.0", "ene_unequivocal": "yes", "m_status": "m0"}
+    },
+    {
+      label: { es: "p16− cT4b cN2b — pterigoideo lateral", en: "p16− cT4b cN2b — lateral pterygoid" },
+      description: { es: "Amígdala con invasión del pterigoideo lateral y varios ganglios ipsilaterales ≤6 cm: p16− T4b → estadio IVB (en p16+ sería T4, estadio III).", en: "Tonsil invading lateral pterygoid with several ipsilateral nodes ≤6 cm: p16− T4b → stage IVB (p16+ would be T4, stage III)." },
+      answers: {"p16_status": "neg", "no_primary_visible": "no", "subsite": "tonsil", "side": "l", "tumor_size_cm": "4.5", "epiglottic_lingual_surface": "no", "t4_invasion": ["pterygoid_lateral"], "nodes_present": "yes", "nodes_laterality": "uni", "nodes_count": "multiple", "max_node_size_cm": "3.5", "ene_unequivocal": "no", "m_status": "m0"}
+    },
+    {
+      label: { es: "p16+ cT0 cN1 — primario oculto", en: "p16+ cT0 cN1 — occult primary" },
+      description: { es: "Adenopatía cervical p16+ sin primario identificable en imagen (probable base de lengua/criptas amigdalinas).", en: "p16+ cervical node without identifiable primary on imaging (likely base of tongue/tonsillar crypts)." },
       answers: {"p16_status": "pos", "no_primary_visible": "yes", "nodes_present": "yes", "nodes_laterality": "uni", "max_node_size_cm": "3.0", "ene_unequivocal": "no", "m_status": "m0"}
     }
   ],
 
   references: {
     es: [
-      { ref: "Huang SH, Su J, Koyfman SA, et al. A proposal for HPV-associated oropharyngeal carcinoma in the ninth edition clinical TNM classification. <i>JAMA Otolaryngol Head Neck Surg</i>. 2025;151(7):655-664. doi:10.1001/jamaoto.2025.0848", note: "Propuesta v9 cTNM: ENE inequívoca incorporada como criterio cN2/cN3. Vigente 1-Ene-2026." },
-      { ref: "Ho AS, Huang SH, O'Sullivan B, et al. Derivation and validation of the AJCC9V pathological stage classification for HPV-positive oropharyngeal carcinoma: a multicentre registry analysis. <i>Lancet Oncol</i>. 2025;26(8):1113-1122. doi:10.1016/S1470-2045(25)00281-5", note: "Validación pTNM v9 en registro multicéntrico." },
-      { ref: "Evans M, Huang SH, Ho A, et al. <i>AJCC Cancer Staging System: Oropharynx (HPV-Associated) — Version 9</i>. American College of Surgeons; 2025.", note: "Manual AJCC v9 oficial. Vigente desde 1-Ene-2026." }
+      { ref: "Huang SH, Su J, Koyfman SA, et al. A proposal for HPV-associated oropharyngeal carcinoma in the ninth edition clinical TNM classification. <i>JAMA Otolaryngol Head Neck Surg</i>. 2025;151(7):655-664. doi:10.1001/jamaoto.2025.0848", note: "p16+: propuesta cTNM v9; ENE inequívoca como criterio cN2/cN3. Vigente 1-Ene-2026." },
+      { ref: "Ho AS, Huang SH, O'Sullivan B, et al. Derivation and validation of the AJCC9V pathological stage classification for HPV-positive oropharyngeal carcinoma: a multicentre registry analysis. <i>Lancet Oncol</i>. 2025;26(8):1113-1122. doi:10.1016/S1470-2045(25)00281-5", note: "p16+: validación pTNM v9." },
+      { ref: "Evans M, Huang SH, Ho A, et al. <i>AJCC Cancer Staging System: Oropharynx (HPV-Associated) — Version 9</i>. American College of Surgeons; 2025.", note: "p16+: manual AJCC v9 oficial." },
+      { ref: "Amin MB, Edge SB, Greene FL, et al, eds. <i>AJCC Cancer Staging Manual</i>. 8th ed. Springer; 2017. Capítulo 11: Oropharynx (p16−) and Hypopharynx; Capítulo 6: Cervical lymph nodes and unknown primary tumors.", note: "p16−: sistema TNM vigente (T4a/T4b; N1–N3b; estadios I–IVC). cT0 p16− se estadifica como primario desconocido." },
+      { ref: "Lydiatt WM, Patel SG, O'Sullivan B, et al. Head and neck cancers—major changes in the American Joint Committee on Cancer eighth edition cancer staging manual. <i>CA Cancer J Clin</i>. 2017;67(2):122-137. doi:10.3322/caac.21389", note: "Separación p16+/p16−, criterio IHQ p16 y ENE clínica en cN." },
+      { ref: "Mondal J, Barman D, Dutta B, et al. Decoding the UICC 9th edition TNM staging in head and neck cancer: key updates for clinical practice. <i>Asian Pac J Cancer Biol</i>. 2026;11(1):251-257. doi:10.31557/apjcb.2026.11.1.251-257", note: "Confirma que la orofaringe HPV-independiente no cambia en la 9ª edición." }
     ],
     en: [
-      { ref: "Huang SH, Su J, Koyfman SA, et al. A proposal for HPV-associated oropharyngeal carcinoma in the ninth edition clinical TNM classification. <i>JAMA Otolaryngol Head Neck Surg</i>. 2025;151(7):655-664. doi:10.1001/jamaoto.2025.0848", note: "v9 cTNM proposal: unequivocal ENE incorporated as cN2/cN3 criterion. Effective 1-Jan-2026." },
-      { ref: "Ho AS, Huang SH, O'Sullivan B, et al. Derivation and validation of the AJCC9V pathological stage classification for HPV-positive oropharyngeal carcinoma: a multicentre registry analysis. <i>Lancet Oncol</i>. 2025;26(8):1113-1122. doi:10.1016/S1470-2045(25)00281-5", note: "pTNM v9 validation in multicentre registry." },
-      { ref: "Evans M, Huang SH, Ho A, et al. <i>AJCC Cancer Staging System: Oropharynx (HPV-Associated) — Version 9</i>. American College of Surgeons; 2025.", note: "Official AJCC v9 manual. Effective 1-Jan-2026." }
+      { ref: "Huang SH, Su J, Koyfman SA, et al. A proposal for HPV-associated oropharyngeal carcinoma in the ninth edition clinical TNM classification. <i>JAMA Otolaryngol Head Neck Surg</i>. 2025;151(7):655-664. doi:10.1001/jamaoto.2025.0848", note: "p16+: v9 cTNM proposal; unequivocal ENE as cN2/cN3 criterion. Effective 1-Jan-2026." },
+      { ref: "Ho AS, Huang SH, O'Sullivan B, et al. Derivation and validation of the AJCC9V pathological stage classification for HPV-positive oropharyngeal carcinoma: a multicentre registry analysis. <i>Lancet Oncol</i>. 2025;26(8):1113-1122. doi:10.1016/S1470-2045(25)00281-5", note: "p16+: v9 pTNM validation." },
+      { ref: "Evans M, Huang SH, Ho A, et al. <i>AJCC Cancer Staging System: Oropharynx (HPV-Associated) — Version 9</i>. American College of Surgeons; 2025.", note: "p16+: official AJCC v9 manual." },
+      { ref: "Amin MB, Edge SB, Greene FL, et al, eds. <i>AJCC Cancer Staging Manual</i>. 8th ed. Springer; 2017. Chapter 11: Oropharynx (p16−) and Hypopharynx; Chapter 6: Cervical lymph nodes and unknown primary tumors.", note: "p16−: current TNM system (T4a/T4b; N1–N3b; stages I–IVC). p16− cT0 is staged as unknown primary." },
+      { ref: "Lydiatt WM, Patel SG, O'Sullivan B, et al. Head and neck cancers—major changes in the American Joint Committee on Cancer eighth edition cancer staging manual. <i>CA Cancer J Clin</i>. 2017;67(2):122-137. doi:10.3322/caac.21389", note: "p16+/p16− split, p16 IHC criterion and clinical ENE in cN." },
+      { ref: "Mondal J, Barman D, Dutta B, et al. Decoding the UICC 9th edition TNM staging in head and neck cancer: key updates for clinical practice. <i>Asian Pac J Cancer Biol</i>. 2026;11(1):251-257. doi:10.31557/apjcb.2026.11.1.251-257", note: "Confirms HPV-independent oropharynx is unchanged in the 9th edition." }
     ]
   },
 
   sections: [
     {
-      title: { es: "0 · Estado p16/HPV", en: "0 · p16/HPV status" },
+      title: { es: "0 · Estado p16/VPH", en: "0 · p16/HPV status" },
       fields: [
         { id: "p16_status", type: "choice",
           label: { es: "Estado p16 (inmunohistoquímica)", en: "p16 status (IHC)" },
-          hintWarn: { es: "Este sistema SOLO se aplica si el tumor es p16-positivo (HPV-asociado). Si p16-negativo o desconocido, usa el sistema HPV-independiente (8th ed.) — distinto y más estricto.",
-                     en: "This system ONLY applies if the tumor is p16-positive (HPV-associated). If p16-negative or unknown, use the HPV-independent system (8th ed.) — different and stricter." },
+          hint: { es: "Si aún no hay resultado, marca «Pendiente» (o déjalo en blanco): el informe describe los hallazgos y da la estadificación de ambos escenarios.",
+                  en: "If no result yet, choose “Pending” (or leave blank): the report describes findings and gives staging for both scenarios." },
           options: [
             { k: "pos", v: { es: "p16 positivo", en: "p16 positive" } },
             { k: "neg", v: { es: "p16 negativo", en: "p16 negative" } },
-            { k: "unk", v: { es: "Desconocido / pendiente", en: "Unknown / pending" } }
+            { k: "unk", v: { es: "Pendiente / desconocido", en: "Pending / unknown" } }
           ] },
         { id: "no_primary_visible", type: "yesno",
-          label: { es: "¿Primario NO visible en imagen, pero adenopatía cervical p16+?",
-                   en: "Primary NOT visible on imaging but cervical p16+ node present?" },
-          hint: { es: "Si SÍ + p16+, esto es cT0. Pueden ser primarios pequeños no detectables (TBOT/amígdala criptos).",
-                  en: "If YES + p16+, this is cT0. These may be small primaries not detectable on imaging (BOT/tonsil crypts)." },
-          showIf: (s) => s.p16_status === "pos"
+          label: { es: "¿Primario NO visible en imagen (solo adenopatía)?",
+                   en: "Primary NOT visible on imaging (node only)?" },
+          hint: { es: "p16+: cT0. p16−: se estadifica como primario desconocido (cT0, AJCC 8ª cap. 6).",
+                  en: "p16+: cT0. p16−: staged as unknown primary (cT0, AJCC 8th ch. 6)." }
         }
       ]
     },
 
     {
       title: { es: "1 · Tumor primario (cT)", en: "1 · Primary tumor (cT)" },
-      showIf: (s) => s.p16_status === "pos" && s.no_primary_visible !== "yes",
+      showIf: (s) => s.no_primary_visible !== "yes",
       fields: [
+        { id: "subsite", type: "choice",
+          label: { es: "Subsitio", en: "Subsite" },
+          options: [
+            { k: "tonsil",      v: { es: "Amígdala palatina", en: "Palatine tonsil" } },
+            { k: "bot",         v: { es: "Base de lengua", en: "Base of tongue" } },
+            { k: "soft_palate", v: { es: "Paladar blando / úvula", en: "Soft palate / uvula" } },
+            { k: "post_wall",   v: { es: "Pared posterior", en: "Posterior wall" } },
+            { k: "vallecula",   v: { es: "Valécula", en: "Vallecula" } }
+          ] },
+        { id: "side", type: "choice",
+          label: { es: "Lado", en: "Side" },
+          options: [
+            { k: "r",   v: { es: "Derecho", en: "Right" } },
+            { k: "l",   v: { es: "Izquierdo", en: "Left" } },
+            { k: "mid", v: { es: "Línea media", en: "Midline" } }
+          ] },
         { id: "tumor_size_cm", type: "number",
           label: { es: "Tamaño máximo del tumor primario (cm)", en: "Largest primary tumor dimension (cm)" },
           suffix: { es: "cm", en: "cm" }, step: 0.1, min: 0,
-          hint: { es: "Umbrales: ≤2 cm = T1; >2 hasta 4 = T2; >4 = T3.",
-                  en: "Thresholds: ≤2 cm = T1; >2 up to 4 = T2; >4 = T3." }
+          hint: { es: "Igual en p16+ y p16−: ≤2 cm = T1; >2–4 = T2; >4 = T3.",
+                  en: "Same in p16+ and p16−: ≤2 cm = T1; >2–4 = T2; >4 = T3." }
         },
         { id: "epiglottic_lingual_surface", type: "yesno",
           label: { es: "¿Extensión a superficie lingual de la epiglotis?",
                    en: "Extension to lingual surface of epiglottis?" },
-          hint: { es: "Esta extensión sola hace cT3 incluso si el tamaño es ≤4 cm.",
-                  en: "This extension alone makes cT3 even if size is ≤4 cm." }
+          hint: { es: "T3 en ambos sistemas, aunque mida ≤4 cm. No es invasión laríngea.",
+                  en: "T3 in both systems even if ≤4 cm. Not laryngeal invasion." }
         },
         { id: "t4_invasion", type: "multi",
-          label: { es: "Invasión a estructuras T4 (cualquiera = T4)",
-                   en: "T4 structures invaded (any = T4)" },
-          hint: { es: "Laringe, músculos extrínsecos lengua (genio/hio/palato/estiloglosos), pterigoideo medial/lateral, paladar duro, mandíbula, láminas pterigoides, nasofaringe, base craneal, o encajamiento carotídeo (>270°, no solo contacto).",
-                  en: "Larynx, extrinsic tongue muscles (genio/hyo/palato/styloglossus), medial/lateral pterygoid, hard palate, mandible, pterygoid plates, nasopharynx, skull base, or carotid encasement (>270°, not just contact)." },
+          label: { es: "Invasión de estructuras T4", en: "T4 structures invaded" },
+          hint: { es: "p16+: cualquiera = T4. p16−: las 5 primeras = T4a; el resto = T4b.",
+                  en: "p16+: any = T4. p16−: first 5 = T4a; the rest = T4b." },
           options: [
-            { k: "larynx", v: { es: "Laringe", en: "Larynx" } },
-            { k: "tongue_extrinsic", v: { es: "Músculos extrínsecos lengua", en: "Extrinsic tongue muscles" } },
-            { k: "pterygoid_muscle", v: { es: "Pterigoideo medial / lateral", en: "Medial/lateral pterygoid" } },
-            { k: "hard_palate", v: { es: "Paladar duro", en: "Hard palate" } },
-            { k: "mandible", v: { es: "Mandíbula", en: "Mandible" } },
-            { k: "pterygoid_plates", v: { es: "Láminas pterigoides", en: "Pterygoid plates" } },
-            { k: "nasopharynx", v: { es: "Nasofaringe", en: "Nasopharynx" } },
-            { k: "skull_base", v: { es: "Base del cráneo", en: "Skull base" } },
+            { k: "larynx",             v: { es: "Laringe", en: "Larynx" } },
+            { k: "tongue_extrinsic",   v: { es: "Músculos extrínsecos lengua", en: "Extrinsic tongue muscles" } },
+            { k: "pterygoid_medial",   v: { es: "Pterigoideo medial", en: "Medial pterygoid" } },
+            { k: "hard_palate",        v: { es: "Paladar duro", en: "Hard palate" } },
+            { k: "mandible",           v: { es: "Mandíbula", en: "Mandible" } },
+            { k: "pterygoid_lateral",  v: { es: "Pterigoideo lateral", en: "Lateral pterygoid" } },
+            { k: "pterygoid_plates",   v: { es: "Láminas pterigoides", en: "Pterygoid plates" } },
+            { k: "nasopharynx",        v: { es: "Nasofaringe lateral", en: "Lateral nasopharynx" } },
+            { k: "skull_base",         v: { es: "Base del cráneo", en: "Skull base" } },
             { k: "carotid_encasement", v: { es: "Encajamiento carotídeo (>270°)", en: "Carotid encasement (>270°)" } }
           ] }
       ]
@@ -1867,36 +1908,45 @@ SITES.hpv_op = {
 
     {
       title: { es: "2 · Adenopatías cervicales (cN)", en: "2 · Cervical lymph nodes (cN)" },
-      showIf: (s) => s.p16_status === "pos",
       fields: [
         { id: "nodes_present", type: "yesno",
           label: { es: "¿Adenopatías regionales presentes?", en: "Regional nodes present?" }
         },
         { id: "nodes_laterality", type: "choice",
-          label: { es: "Lateralidad", en: "Laterality" },
+          label: { es: "Lateralidad (respecto al tumor)", en: "Laterality (relative to tumor)" },
           options: [
-            { k: "uni", v: { es: "Solo ipsilaterales", en: "Ipsilateral only" } },
-            { k: "contra_or_bi", v: { es: "Contralaterales o bilaterales", en: "Contralateral or bilateral" } }
+            { k: "uni",    v: { es: "Ipsilaterales", en: "Ipsilateral" } },
+            { k: "contra", v: { es: "Contralaterales", en: "Contralateral" } },
+            { k: "bi",     v: { es: "Bilaterales", en: "Bilateral" } }
           ],
           showIf: (s) => s.nodes_present === "yes"
+        },
+        { id: "nodes_count", type: "choice",
+          label: { es: "Número de ganglios ipsilaterales", en: "Number of ipsilateral nodes" },
+          hint: { es: "Solo cambia el N en p16− (N1/N2a vs N2b).", en: "Only changes N in p16− (N1/N2a vs N2b)." },
+          options: [
+            { k: "single",   v: { es: "Único", en: "Single" } },
+            { k: "multiple", v: { es: "Múltiples", en: "Multiple" } }
+          ],
+          showIf: (s) => s.nodes_present === "yes" && s.nodes_laterality === "uni" && s.p16_status !== "pos"
         },
         { id: "max_node_size_cm", type: "number",
           label: { es: "Tamaño del ganglio mayor (cm)", en: "Largest node size (cm)" },
           suffix: { es: "cm", en: "cm" }, step: 0.1,
-          hint: { es: "Umbral clave en v9: cualquier ganglio > 6 cm = N3.",
-                  en: "Key v9 threshold: any node > 6 cm = N3." },
+          hint: { es: ">6 cm = N3 (p16+) / N3a (p16−). En p16− también cuenta el umbral de 3 cm.",
+                  en: ">6 cm = N3 (p16+) / N3a (p16−). In p16− the 3 cm threshold also matters." },
           showIf: (s) => s.nodes_present === "yes"
         },
-
         { id: "_iene_warning", type: "info",
-          label: { es: "🔎 ENE inequívoca (cENE/iENE) — el cambio v9", en: "🔎 Unequivocal ENE (cENE/iENE) — the v9 change" },
-          body: { es: "v9 incorpora la ENE inequívoca como criterio cN. iENE = signos radiológicos inequívocos de invasión a través de la cápsula a grasa perinodal o tejidos adyacentes (piel, músculo, neurovascular), o masa nodal coalescente (≥2 ganglios fundidos sin planos intermedios). cENE = signos clínicos: piel fija, fijación, signos de afectación nerviosa. Margen irregular SOLO sugiere ENE pero no basta.",
-                  en: "v9 incorporates unequivocal ENE as cN criterion. iENE = unequivocal radiologic signs of capsular transgression into perinodal fat or adjacent tissues (skin, muscle, neurovascular), or coalescent nodal mass (≥2 nodes fused without intervening planes). cENE = clinical signs: fixed skin, fixation, nerve involvement. Irregular margin ALONE suggests ENE but does not suffice." }
+          label: { es: "🔎 ENE inequívoca (cENE/iENE)", en: "🔎 Unequivocal ENE (cENE/iENE)" },
+          body: { es: "iENE = signos radiológicos inequívocos de invasión transcapsular a grasa perinodal o tejidos adyacentes (piel, músculo, estructuras neurovasculares) o masa ganglionar coalescente. Un margen irregular aislado no basta. p16+ (v9): sube a cN2 (ipsilateral) o cN3 (contra/bilateral). p16− (8ª): cN3b, que exige ENE clínica franca.",
+                  en: "iENE = unequivocal radiologic signs of transcapsular invasion into perinodal fat or adjacent tissues (skin, muscle, neurovascular structures) or coalescent nodal mass. Irregular margin alone does not suffice. p16+ (v9): upgrades to cN2 (ipsilateral) or cN3 (contra/bilateral). p16− (8th): cN3b, which requires clinically overt ENE." },
+          showIf: (s) => s.nodes_present === "yes"
         },
         { id: "ene_unequivocal", type: "choice",
           label: { es: "ENE inequívoca (clínica o radiológica)", en: "Unequivocal ENE (clinical or radiologic)" },
           options: [
-            { k: "no", v: { es: "No / no inequívoca", en: "No / not unequivocal" } },
+            { k: "no",  v: { es: "No / no inequívoca", en: "No / not unequivocal" } },
             { k: "yes", v: { es: "Sí, inequívoca", en: "Yes, unequivocal" } }
           ],
           showIf: (s) => s.nodes_present === "yes"
@@ -1906,13 +1956,12 @@ SITES.hpv_op = {
 
     {
       title: { es: "3 · Metástasis a distancia (M)", en: "3 · Distant metastasis (M)" },
-      showIf: (s) => s.p16_status === "pos",
       fields: [
         { id: "m_status", type: "choice",
           label: { es: "Estado M (si valorado)", en: "M status (if assessed)" },
           options: [
-            { k: "m0", v: { es: "M0 — sin metástasis", en: "M0 — no metastases" } },
-            { k: "m1", v: { es: "M1 — metástasis presentes", en: "M1 — metastases present" } },
+            { k: "m0",  v: { es: "M0 — sin metástasis", en: "M0 — no metastases" } },
+            { k: "m1",  v: { es: "M1 — metástasis presentes", en: "M1 — metastases present" } },
             { k: "unk", v: { es: "No valorado todavía", en: "Not yet assessed" } }
           ] },
         { id: "m_sites", type: "text",
@@ -1923,98 +1972,179 @@ SITES.hpv_op = {
     }
   ],
 
-  computeTNM: function(s, lang) {
-    const isES = lang === "es";
+  /* ---------- helpers ---------- */
+  _t4a: ["larynx", "tongue_extrinsic", "pterygoid_medial", "pterygoid_muscle", "hard_palate", "mandible"],
+  _t4b: ["pterygoid_lateral", "pterygoid_plates", "nasopharynx", "skull_base", "carotid_encasement"],
+  _t4labels: function(isES) {
+    return {
+      larynx: isES ? "laringe" : "larynx",
+      tongue_extrinsic: isES ? "musculatura extrínseca de la lengua" : "extrinsic tongue muscles",
+      pterygoid_medial: isES ? "pterigoideo medial" : "medial pterygoid",
+      pterygoid_muscle: isES ? "musculatura pterigoidea" : "pterygoid muscles",
+      hard_palate: isES ? "paladar duro" : "hard palate",
+      mandible: isES ? "mandíbula" : "mandible",
+      pterygoid_lateral: isES ? "pterigoideo lateral" : "lateral pterygoid",
+      pterygoid_plates: isES ? "láminas pterigoides" : "pterygoid plates",
+      nasopharynx: isES ? "nasofaringe lateral" : "lateral nasopharynx",
+      skull_base: isES ? "base del cráneo" : "skull base",
+      carotid_encasement: isES ? "encajamiento carotídeo (>270°)" : "carotid encasement (>270°)"
+    };
+  },
+  _lat: function(s) {
+    const l = s.nodes_laterality;
+    if (l === "uni") return "uni";
+    if (l === "contra" || l === "bi" || l === "contra_or_bi") return "cb";
+    return null;
+  },
+  _M: function(s, isES, reasons) {
+    if (s.m_status === "m0") { reasons.push(isES ? "M0: sin metástasis." : "M0: no metastases."); return "M0"; }
+    if (s.m_status === "m1") { reasons.push(isES ? "M1: metástasis a distancia." : "M1: distant metastases."); return "M1"; }
+    return null;
+  },
+
+  /* p16+ — AJCC v9 */
+  _computePos: function(s, isES) {
     const reasons = [];
-    let T = null, N = null, M = null;
-
-    if (s.p16_status !== "pos") {
-      reasons.push(isES ? "Estadiaje pendiente: requiere confirmación p16+." : "Staging pending: requires confirmed p16+.");
-      return { T: null, N: null, M: null, reasons: reasons };
-    }
-
-    /* T */
+    let T = null, N = null;
     if (s.no_primary_visible === "yes") {
-      T = "T0";
-      reasons.push(isES ? "T0: adenopatía p16+ sin primario identificable." : "T0: p16+ node without identifiable primary.");
+      T = "T0"; reasons.push(isES ? "T0: adenopatía sin primario identificable." : "T0: node without identifiable primary.");
     } else {
       const sz = s.tumor_size_cm ? parseFloat(s.tumor_size_cm) : null;
-      const t4 = (s.t4_invasion || []).length > 0;
-      const epi = s.epiglottic_lingual_surface === "yes";
-      if (t4) {
-        T = "T4";
-        const t4labels = {
-          larynx: isES ? "laringe" : "larynx",
-          tongue_extrinsic: isES ? "músculos extrínsecos lengua" : "extrinsic tongue muscles",
-          pterygoid_muscle: isES ? "pterigoideo medial/lateral" : "medial/lateral pterygoid",
-          hard_palate: isES ? "paladar duro" : "hard palate",
-          mandible: isES ? "mandíbula" : "mandible",
-          pterygoid_plates: isES ? "láminas pterigoides" : "pterygoid plates",
-          nasopharynx: isES ? "nasofaringe" : "nasopharynx",
-          skull_base: isES ? "base del cráneo" : "skull base",
-          carotid_encasement: isES ? "encajamiento carotídeo" : "carotid encasement"
-        };
-        reasons.push("T4: " + (s.t4_invasion || []).map(k => t4labels[k] || k).join(", ") + ".");
+      const t4 = s.t4_invasion || [];
+      if (t4.length > 0) {
+        const lb = this._t4labels(isES);
+        T = "T4"; reasons.push("T4: " + t4.map(k => lb[k] || k).join(", ") + ".");
       } else if (sz !== null && sz > 4) {
-        T = "T3"; reasons.push("T3: " + (isES ? "tumor > 4 cm" : "tumor > 4 cm") + " (" + sz + " cm).");
-      } else if (epi) {
-        T = "T3"; reasons.push("T3: " + (isES ? "extensión a superficie lingual de la epiglotis" : "extension to lingual surface of epiglottis") + ".");
+        T = "T3"; reasons.push("T3: > 4 cm (" + sz + " cm).");
+      } else if (s.epiglottic_lingual_surface === "yes") {
+        T = "T3"; reasons.push("T3: " + (isES ? "superficie lingual de la epiglotis." : "lingual surface of epiglottis."));
       } else if (sz !== null && sz > 2) {
-        T = "T2"; reasons.push("T2: > 2 cm and ≤ 4 cm (" + sz + " cm).");
+        T = "T2"; reasons.push("T2: > 2 – ≤ 4 cm (" + sz + " cm).");
       } else if (sz !== null && sz > 0) {
         T = "T1"; reasons.push("T1: ≤ 2 cm (" + sz + " cm).");
       }
     }
-
-    /* N */
     if (s.nodes_present === "no") {
-      N = "N0";
-      reasons.push(isES ? "N0: sin adenopatías regionales." : "N0: no regional nodes.");
+      N = "N0"; reasons.push(isES ? "N0: sin adenopatías." : "N0: no nodes.");
     } else if (s.nodes_present === "yes") {
       const sz = s.max_node_size_cm ? parseFloat(s.max_node_size_cm) : null;
-      const over6 = sz !== null && sz > 6;
       const ene = s.ene_unequivocal === "yes";
-      const lat = s.nodes_laterality;
-      if (over6) {
-        N = "N3"; reasons.push("N3: " + (isES ? "ganglio > 6 cm" : "node > 6 cm") + " (" + sz + " cm).");
-      } else if (ene && lat === "contra_or_bi") {
-        N = "N3"; reasons.push("N3: " + (isES ? "ganglios contralaterales/bilaterales con ENE inequívoca" : "contralateral/bilateral nodes with unequivocal ENE") + ".");
-      } else if (ene && lat === "uni") {
-        N = "N2"; reasons.push("N2: " + (isES ? "ipsilaterales ≤ 6 cm con ENE inequívoca (criterio v9)" : "ipsilateral ≤ 6 cm with unequivocal ENE (v9 criterion)") + ".");
-      } else if (lat === "contra_or_bi") {
-        N = "N2"; reasons.push("N2: " + (isES ? "contralaterales/bilaterales ≤ 6 cm sin ENE" : "contralateral/bilateral ≤ 6 cm without ENE") + ".");
+      const lat = this._lat(s);
+      if (sz !== null && sz > 6) { N = "N3"; reasons.push("N3: " + (isES ? "ganglio > 6 cm." : "node > 6 cm.")); }
+      else if (ene && lat === "cb") { N = "N3"; reasons.push("N3: " + (isES ? "contra/bilaterales con ENE inequívoca." : "contra/bilateral with unequivocal ENE.")); }
+      else if (ene && lat === "uni") { N = "N2"; reasons.push("N2: " + (isES ? "ipsilaterales ≤ 6 cm con ENE inequívoca (v9)." : "ipsilateral ≤ 6 cm with unequivocal ENE (v9).")); }
+      else if (lat === "cb") { N = "N2"; reasons.push("N2: " + (isES ? "contra/bilaterales ≤ 6 cm sin ENE." : "contra/bilateral ≤ 6 cm without ENE.")); }
+      else if (lat === "uni") { N = "N1"; reasons.push("N1: " + (isES ? "ipsilaterales ≤ 6 cm sin ENE." : "ipsilateral ≤ 6 cm without ENE.")); }
+    }
+    const M = this._M(s, isES, reasons);
+    return { T: T, N: N, M: M, reasons: reasons };
+  },
+  _stagePos: function(tnm) {
+    const T = tnm.T, N = tnm.N, M = tnm.M || "M0";
+    if (!T || !N) return null;
+    if (M === "M1") return "IV";
+    if (T === "T4" || N === "N3") return "III";
+    if (T === "T3" || N === "N2") return "II";
+    return "I";
+  },
+
+  /* p16− — AJCC 8th (unchanged in v9 / UICC 9th) */
+  _computeNeg: function(s, isES) {
+    const reasons = [];
+    let T = null, N = null;
+    if (s.no_primary_visible === "yes") {
+      T = "T0"; reasons.push(isES ? "T0: sin primario identificable → capítulo de primario desconocido (AJCC 8ª)." : "T0: no identifiable primary → unknown primary chapter (AJCC 8th).");
+    } else {
+      const sz = s.tumor_size_cm ? parseFloat(s.tumor_size_cm) : null;
+      const t4 = s.t4_invasion || [];
+      const lb = this._t4labels(isES);
+      const b = t4.filter(k => this._t4b.indexOf(k) !== -1);
+      const a = t4.filter(k => this._t4a.indexOf(k) !== -1);
+      if (b.length > 0) { T = "T4b"; reasons.push("T4b: " + b.map(k => lb[k] || k).join(", ") + "."); }
+      else if (a.length > 0) { T = "T4a"; reasons.push("T4a: " + a.map(k => lb[k] || k).join(", ") + "."); }
+      else if (sz !== null && sz > 4) { T = "T3"; reasons.push("T3: > 4 cm (" + sz + " cm)."); }
+      else if (s.epiglottic_lingual_surface === "yes") { T = "T3"; reasons.push("T3: " + (isES ? "superficie lingual de la epiglotis." : "lingual surface of epiglottis.")); }
+      else if (sz !== null && sz > 2) { T = "T2"; reasons.push("T2: > 2 – ≤ 4 cm (" + sz + " cm)."); }
+      else if (sz !== null && sz > 0) { T = "T1"; reasons.push("T1: ≤ 2 cm (" + sz + " cm)."); }
+    }
+    if (s.nodes_present === "no") {
+      N = "N0"; reasons.push(isES ? "N0: sin adenopatías." : "N0: no nodes.");
+    } else if (s.nodes_present === "yes") {
+      const sz = s.max_node_size_cm ? parseFloat(s.max_node_size_cm) : null;
+      const ene = s.ene_unequivocal === "yes";
+      const lat = this._lat(s);
+      if (ene) {
+        N = "N3b"; reasons.push(isES ? "N3b: ENE (AJCC 8ª exige ENE clínica franca; correlacionar con la exploración)." : "N3b: ENE (AJCC 8th requires clinically overt ENE; correlate with examination).");
+      } else if (sz !== null && sz > 6) {
+        N = "N3a"; reasons.push("N3a: " + (isES ? "ganglio > 6 cm sin ENE." : "node > 6 cm without ENE."));
+      } else if (lat === "cb") {
+        N = "N2c"; reasons.push("N2c: " + (isES ? "contra/bilaterales ≤ 6 cm sin ENE." : "contra/bilateral ≤ 6 cm without ENE."));
       } else if (lat === "uni") {
-        N = "N1"; reasons.push("N1: " + (isES ? "ipsilaterales ≤ 6 cm sin ENE" : "ipsilateral ≤ 6 cm without ENE") + ".");
+        if (s.nodes_count === "multiple") {
+          N = "N2b"; reasons.push("N2b: " + (isES ? "múltiples ipsilaterales ≤ 6 cm sin ENE." : "multiple ipsilateral ≤ 6 cm without ENE."));
+        } else if (s.nodes_count === "single" && sz !== null && sz > 3) {
+          N = "N2a"; reasons.push("N2a: " + (isES ? "único ipsilateral > 3 – ≤ 6 cm sin ENE." : "single ipsilateral > 3 – ≤ 6 cm without ENE."));
+        } else if (s.nodes_count === "single" && sz !== null) {
+          N = "N1"; reasons.push("N1: " + (isES ? "único ipsilateral ≤ 3 cm sin ENE." : "single ipsilateral ≤ 3 cm without ENE."));
+        } else {
+          reasons.push(isES ? "N p16−: indicar número de ganglios ipsilaterales y tamaño." : "N p16−: specify number of ipsilateral nodes and size.");
+        }
       }
     }
-
-    /* M */
-    if (s.m_status === "m0") {
-      M = "M0"; reasons.push(isES ? "M0: sin metástasis." : "M0: no metastases.");
-    } else if (s.m_status === "m1") {
-      M = "M1"; reasons.push(isES ? "M1: metástasis a distancia presentes." : "M1: distant metastases present.");
-    }
-
+    const M = this._M(s, isES, reasons);
     return { T: T, N: N, M: M, reasons: reasons };
+  },
+  _stageNeg: function(tnm) {
+    const T = tnm.T, N = tnm.N, M = tnm.M || "M0";
+    if (!T || !N) return null;
+    if (M === "M1") return "IVC";
+    const n3 = N === "N3a" || N === "N3b";
+    const n2 = N === "N2a" || N === "N2b" || N === "N2c";
+    if (T === "T0") {                       // unknown primary chapter
+      if (n3) return "IVB";
+      if (n2) return "IVA";
+      if (N === "N1") return "III";
+      return null;
+    }
+    if (T === "T4b" || n3) return "IVB";
+    if (T === "T4a" || n2) return "IVA";
+    if (T === "T3" || N === "N1") return "III";
+    if (T === "T2") return "II";
+    if (T === "T1") return "I";
+    return null;
+  },
+
+  computeTNM: function(s, lang) {
+    const isES = lang === "es";
+    const status = s.p16_status || "unk";
+    if (status === "pos") { const r = this._computePos(s, isES); r.system = "pos"; return r; }
+    if (status === "neg") { const r = this._computeNeg(s, isES); r.system = "neg"; return r; }
+    const p = this._computePos(s, isES), n = this._computeNeg(s, isES);
+    const merge = (a, b) => (!a && !b) ? null : (a === b ? a : (a || "?") + " / " + (b || "?"));
+    const reasons = [isES ? "p16 pendiente — se muestran ambos sistemas (p16+ / p16−)." : "p16 pending — both systems shown (p16+ / p16−)."]
+      .concat(p.reasons.map(r => "[p16+ v9] " + r))
+      .concat(n.reasons.map(r => "[p16− 8ª] " + r));
+    return { T: merge(p.T, n.T), N: merge(p.N, n.N), M: merge(p.M, n.M), reasons: reasons,
+             system: "dual", dual: { pos: p, neg: n } };
   },
 
   computeStage: function(tnm) {
-    const T = tnm.T, N = tnm.N, M = tnm.M;
-    if (!T || !N || !M) return null;
-    if (M === "M1") return { label: "IV" };
-    if (M !== "M0") return null;
-    if (T === "T4") return { label: "III" };
-    if (N === "N3") return { label: "III" };
-    if (T === "T3") return { label: "II" };
-    if (N === "N2") return { label: "II" };
-    // T0-T2 N0-N1
-    if ((T === "T0" || T === "T1" || T === "T2") && (N === "N0" || N === "N1")) return { label: "I" };
+    if (!tnm.M) return null;                       // stage box only when M is assessed
+    if (tnm.system === "pos") { const st = this._stagePos(tnm); return st ? { label: st } : null; }
+    if (tnm.system === "neg") { const st = this._stageNeg(tnm); return st ? { label: st } : null; }
+    if (tnm.system === "dual") {
+      const a = this._stagePos(tnm.dual.pos), b = this._stageNeg(tnm.dual.neg);
+      if (!a && !b) return null;
+      return { label: (a || "?") + " / " + (b || "?"), note: "p16+ / p16−" };
+    }
     return null;
   },
 
   render: function(s, lang, tnm, stage) {
     const isES = lang === "es";
     const L_ = [];
+    const num = (v) => isES ? String(v).replace(".", ",") : String(v);
+    const status = s.p16_status || "unk";
 
     L_.push("##H##" + (isES ? "TÉCNICA" : "TECHNIQUE") + "##/H##");
     L_.push(isES
@@ -2023,88 +2153,123 @@ SITES.hpv_op = {
     L_.push("");
 
     L_.push("##H##" + (isES ? "HALLAZGOS" : "FINDINGS") + "##/H##");
-    L_.push("");
-
-    if (s.p16_status !== "pos") {
-      L_.push(isES
-        ? "⚠ Este sistema (AJCC v9 orofaringe HPV-asociada) requiere confirmación p16+. Estado p16: " + (s.p16_status === "neg" ? "negativo" : "desconocido") + ". Estadiaje pendiente — considerar sistema HPV-independiente (8th ed.) si confirmado p16-."
-        : "⚠ This system (AJCC v9 HPV-associated oropharynx) requires confirmed p16+. p16 status: " + (s.p16_status === "neg" ? "negative" : "unknown") + ". Staging pending — consider HPV-independent system (8th ed.) if confirmed p16-.");
-      return L_.join("\n");
-    }
 
     /* Primary */
     if (s.no_primary_visible === "yes") {
-      L_.push(isES
-        ? "No se identifica masa orofaríngea inequívoca en el estudio actual. En contexto de adenopatía cervical p16+, los hallazgos son compatibles con cT0 según AJCC v9."
-        : "No unequivocal oropharyngeal mass identified on the current study. In the context of p16+ cervical adenopathy, findings are compatible with cT0 per AJCC v9.");
+      L_.push(isES ? "No se identifica tumor primario en orofaringe." : "No primary tumor identified in the oropharynx.");
     } else {
-      let primary = isES ? "Tumor orofaríngeo" : "Oropharyngeal tumor";
-      if (s.tumor_size_cm) primary += isES ? " de " + s.tumor_size_cm + " cm en su máxima dimensión" : " measuring " + s.tumor_size_cm + " cm in greatest dimension";
-      L_.push(primary + ".");
-
-      if (s.epiglottic_lingual_surface === "yes") {
-        L_.push(isES ? "Con extensión a la superficie lingual de la epiglotis." : "With extension to the lingual surface of the epiglottis.");
+      const subs = {
+        tonsil:      isES ? "amígdala palatina" : "palatine tonsil",
+        bot:         isES ? "base de lengua" : "base of tongue",
+        soft_palate: isES ? "paladar blando" : "soft palate",
+        post_wall:   isES ? "pared posterior de orofaringe" : "posterior oropharyngeal wall",
+        vallecula:   isES ? "valécula" : "vallecula"
+      };
+      const fem = s.subsite === "tonsil" || s.subsite === "bot" || s.subsite === "post_wall" || s.subsite === "vallecula";
+      const sideTxt = isES
+        ? (s.side === "r" ? (fem ? " derecha" : " derecho") : s.side === "l" ? (fem ? " izquierda" : " izquierdo") : s.side === "mid" ? " de línea media" : "")
+        : (s.side === "r" ? "right " : s.side === "l" ? "left " : s.side === "mid" ? "midline " : "");
+      let p;
+      if (isES) {
+        p = "Tumoración " + (s.subsite ? "de " + subs[s.subsite] + sideTxt : "orofaríngea");
+        if (s.tumor_size_cm) p += " de " + num(s.tumor_size_cm) + " cm de diámetro máximo";
+      } else {
+        p = s.subsite ? capFirst(sideTxt + subs[s.subsite]) + " mass" : "Oropharyngeal mass";
+        if (s.tumor_size_cm) p += " measuring " + num(s.tumor_size_cm) + " cm in greatest dimension";
       }
+      L_.push(p + ".");
 
+      const prose = isES ? {
+        larynx: "la laringe", tongue_extrinsic: "la musculatura extrínseca de la lengua",
+        pterygoid_medial: "el músculo pterigoideo medial", pterygoid_muscle: "la musculatura pterigoidea",
+        hard_palate: "el paladar duro", mandible: "la mandíbula",
+        pterygoid_lateral: "el músculo pterigoideo lateral", pterygoid_plates: "las láminas pterigoides",
+        nasopharynx: "la pared lateral de la nasofaringe", skull_base: "la base del cráneo"
+      } : {
+        larynx: "the larynx", tongue_extrinsic: "the extrinsic tongue muscles",
+        pterygoid_medial: "the medial pterygoid muscle", pterygoid_muscle: "the pterygoid muscles",
+        hard_palate: "the hard palate", mandible: "the mandible",
+        pterygoid_lateral: "the lateral pterygoid muscle", pterygoid_plates: "the pterygoid plates",
+        nasopharynx: "the lateral nasopharyngeal wall", skull_base: "the skull base"
+      };
+      const ext = [];
+      if (s.epiglottic_lingual_surface === "yes") ext.push(isES ? "se extiende a la superficie lingual de la epiglotis" : "extends to the lingual surface of the epiglottis");
       const t4 = s.t4_invasion || [];
-      if (t4.length > 0) {
-        const t4l = {
-          larynx: isES ? "laringe" : "larynx",
-          tongue_extrinsic: isES ? "músculos extrínsecos de la lengua" : "extrinsic tongue muscles",
-          pterygoid_muscle: isES ? "musculatura pterigoidea" : "pterygoid muscles",
-          hard_palate: isES ? "paladar duro" : "hard palate",
-          mandible: isES ? "mandíbula" : "mandible",
-          pterygoid_plates: isES ? "láminas pterigoides" : "pterygoid plates",
-          nasopharynx: isES ? "nasofaringe" : "nasopharynx",
-          skull_base: isES ? "base del cráneo" : "skull base",
-          carotid_encasement: isES ? "encajamiento carotídeo (>270°)" : "carotid encasement (>270°)"
-        };
-        L_.push((isES ? "Invasión de estructuras T4: " : "T4 structure invasion: ") + joinList(t4.map(k => t4l[k] || k), isES) + ".");
+      const inv = t4.filter(k => prose[k]).map(k => prose[k]);
+      if (inv.length > 0) ext.push((isES ? "infiltra " : "invades ") + joinList(inv, isES));
+      if (t4.indexOf("carotid_encasement") !== -1) ext.push(isES ? "engloba la arteria carótida en más de 270°" : "encases the carotid artery (>270°)");
+      if (ext.length > 0) {
+        L_.push(capFirst(joinList(ext, isES)) + ".");
+      } else if (s.epiglottic_lingual_surface === "no" && s.tumor_size_cm) {
+        L_.push(isES ? "Sin infiltración de estructuras adyacentes." : "No invasion of adjacent structures.");
       }
     }
-
-    L_.push("");
 
     /* Nodes */
     if (s.nodes_present === "no") {
-      L_.push(isES ? "Sin adenopatías cervicales significativas." : "No significant cervical adenopathy.");
+      L_.push(isES ? "Sin adenopatías cervicales patológicas." : "No pathologic cervical lymph nodes.");
     } else if (s.nodes_present === "yes") {
-      let n = "";
-      if (s.nodes_laterality === "uni") n = isES ? "Adenopatías cervicales ipsilaterales" : "Ipsilateral cervical adenopathy";
-      else if (s.nodes_laterality === "contra_or_bi") n = isES ? "Adenopatías cervicales contralaterales/bilaterales" : "Contralateral/bilateral cervical adenopathy";
-      else n = isES ? "Adenopatías cervicales" : "Cervical adenopathy";
-      if (s.max_node_size_cm) n += isES ? "; ganglio mayor de " + s.max_node_size_cm + " cm" : "; largest node " + s.max_node_size_cm + " cm";
-      L_.push(n + ".");
-
-      if (s.ene_unequivocal === "yes") {
-        L_.push(isES
-          ? "Signos inequívocos de extensión extranodal (ENE) en al menos uno de los ganglios."
-          : "Unequivocal extranodal extension (ENE) signs in at least one node.");
-      } else if (s.ene_unequivocal === "no") {
-        L_.push(isES
-          ? "Sin signos inequívocos de ENE (margen y grasa perinodal evaluados)."
-          : "No unequivocal ENE signs (margin and perinodal fat assessed).");
+      const l = s.nodes_laterality;
+      let latTxt = "";
+      if (l === "uni") latTxt = isES ? " ipsilaterales" : "ipsilateral ";
+      else if (l === "contra") latTxt = isES ? " contralaterales" : "contralateral ";
+      else if (l === "bi") latTxt = isES ? " bilaterales" : "bilateral ";
+      else if (l === "contra_or_bi") latTxt = isES ? " contralaterales/bilaterales" : "contralateral/bilateral ";
+      const single = l === "uni" && s.nodes_count === "single";
+      let n;
+      if (isES) {
+        n = single ? "Adenopatía cervical" + latTxt.replace(/es$/, "") : "Adenopatías cervicales" + latTxt;
+        if (s.max_node_size_cm) n += single ? " de " + num(s.max_node_size_cm) + " cm" : ", la mayor de " + num(s.max_node_size_cm) + " cm";
+      } else {
+        n = capFirst(latTxt + (single ? "cervical lymph node" : "cervical lymph nodes"));
+        if (s.max_node_size_cm) n += single ? " measuring " + num(s.max_node_size_cm) + " cm" : ", largest " + num(s.max_node_size_cm) + " cm";
       }
+      if (s.ene_unequivocal === "yes") n += isES ? ", con signos inequívocos de extensión extranodal" : ", with unequivocal signs of extranodal extension";
+      else if (s.ene_unequivocal === "no") n += isES ? ", sin signos de extensión extranodal" : ", without signs of extranodal extension";
+      L_.push(n + ".");
     }
-
-    L_.push("");
 
     /* M */
     if (s.m_status === "m0") {
-      L_.push(isES ? "Sin evidencia de metástasis a distancia en el estudio actual." : "No evidence of distant metastases on the current study.");
+      L_.push(isES ? "Sin evidencia de metástasis a distancia en el estudio." : "No evidence of distant metastases on this study.");
     } else if (s.m_status === "m1") {
       const sites = s.m_sites ? " (" + s.m_sites + ")" : "";
-      L_.push(isES ? "Metástasis a distancia presentes" + sites + "." : "Distant metastases present" + sites + ".");
+      L_.push(isES ? "Metástasis a distancia" + sites + "." : "Distant metastases" + sites + ".");
     }
-
     L_.push("");
 
+    /* Impression */
     L_.push("##H##" + (isES ? "CONCLUSIÓN" : "IMPRESSION") + "##/H##");
-    const tnmStr = (tnm.T || "T?") + " " + (tnm.N || "N?") + " " + (tnm.M || "M?");
-    const stageStr = stage && stage.label ? " (Stage " + stage.label + ")" : "";
-    L_.push(isES
-      ? "Carcinoma orofaríngeo p16+ con extensión categorizada como " + tnmStr + stageStr + " según AJCC v9."
-      : "p16+ oropharyngeal carcinoma with extent categorized as " + tnmStr + stageStr + " per AJCC v9.");
+    const self = this;
+    const line = (r, sys) => {
+      const parts = ["c" + (r.T || "T?"), "c" + (r.N || "N?")];
+      if (r.M) parts.push("c" + r.M);
+      let txt = parts.join(" ");
+      const st = sys === "pos" ? self._stagePos(r) : self._stageNeg(r);
+      if (st) txt += isES
+        ? ", estadio " + st + (r.M ? "" : " (si cM0)")
+        : ", stage " + st + (r.M ? "" : " (if cM0)");
+      return txt;
+    };
+    const t0 = s.no_primary_visible === "yes";
+
+    if (status === "pos") {
+      L_.push((isES
+        ? (t0 ? "Adenopatía metastásica p16+ de probable origen orofaríngeo: " : "Carcinoma de orofaringe p16+: ")
+        : (t0 ? "p16+ metastatic node of probable oropharyngeal origin: " : "p16+ oropharyngeal carcinoma: "))
+        + line(tnm, "pos") + " (AJCC v9).");
+    } else if (status === "neg") {
+      L_.push((isES
+        ? (t0 ? "Adenopatía metastásica p16− de primario desconocido: " : "Carcinoma de orofaringe p16−: ")
+        : (t0 ? "p16− metastatic node, unknown primary: " : "p16− oropharyngeal carcinoma: "))
+        + line(tnm, "neg") + (isES ? " (AJCC 8ª ed.)." : " (AJCC 8th ed.)."));
+    } else {
+      L_.push(isES
+        ? (t0 ? "Adenopatía cervical metastásica sin primario identificado. Estado p16/VPH pendiente:" : "Neoplasia de orofaringe. Estado p16/VPH pendiente:")
+        : (t0 ? "Metastatic cervical node without identified primary. p16/HPV status pending:" : "Oropharyngeal neoplasm. p16/HPV status pending:"));
+      L_.push((isES ? "- Si p16+ (AJCC v9): " : "- If p16+ (AJCC v9): ") + line(tnm.dual.pos, "pos") + ".");
+      L_.push((isES ? "- Si p16− (AJCC 8ª ed.): " : "- If p16− (AJCC 8th ed.): ") + line(tnm.dual.neg, "neg") + ".");
+    }
 
     return L_.join("\n");
   }
@@ -4259,6 +4424,7 @@ function renderPreview() {
 
   // Stage
   const stageInfo = def.computeStage ? def.computeStage(tnm) : null;
+  stageLbl.textContent = t.stage_label + (stageInfo && stageInfo.note ? " · " + stageInfo.note : "");
   if (stageInfo && stageInfo.label) {
     stageBox.classList.remove("empty");
     stageVal.textContent = stageInfo.label;
@@ -4447,7 +4613,7 @@ function setupButtons() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = (state.site || "report") + "_" + (tnm.T || "T") + (tnm.N || "N") + (tnm.M || "M") + ".txt";
+    a.download = ((state.site || "report") + "_" + (tnm.T || "T") + (tnm.N || "N") + (tnm.M || "M")).replace(/\s*\/\s*/g, "-").replace(/[^A-Za-z0-9._-]+/g, "") + ".txt";
     document.body.appendChild(a); a.click();
     setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 100);
   });
