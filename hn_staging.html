@@ -439,25 +439,25 @@
 
   /* Print-friendly: only show preview text on print */
   @media print {
-    body { background: white; color: black; font-size: 11pt; }
+    html, body { background: white !important; color: black; font-size: 11pt; }
     .container { max-width: 100%; padding: 0; }
-    header.brand, .patient-bar-wrap, .site-chooser, .pane:first-child,
+    header.brand, .patient-bar-wrap, .site-chooser, .main-split > .pane:first-child,
     .actions, .help-modal, .toast, .reasoning, .empty-state,
     .examples-panel, .site-info-panel, .field-hint {
       display: none !important;
     }
-    .main-split { display: block; }
-    .preview-wrap { position: static; max-height: none; overflow: visible; }
+    .main-split { display: block !important; }
+    .preview-wrap { position: static !important; max-height: none !important; overflow: visible !important; }
     .pane {
-      border: none;
-      padding: 0;
-      background: white;
+      border: none !important;
+      padding: 0 !important;
+      background: white !important;
     }
     .pane-title, .pane-subtitle { display: none; }
     .preview-text {
-      border: none;
-      padding: 0;
-      background: white;
+      border: none !important;
+      padding: 0 !important;
+      background: white !important;
       font-family: 'IBM Plex Mono', 'Menlo', monospace;
       font-size: 10pt;
       line-height: 1.5;
@@ -4729,24 +4729,24 @@ function setupButtons() {
 function applyChromeI18n() {
   const t = UI[state.lang];
   document.documentElement.lang = state.lang;
-  document.getElementById("brandTitle").textContent = t.appTitle;
-  document.getElementById("brandSubtitle").textContent = t.appSubtitle;
-  document.getElementById("formTitle").textContent = t.form_title;
-  document.getElementById("previewTitle").textContent = t.preview_title;
-  document.getElementById("previewSubtitle").textContent = t.preview_subtitle;
-  document.getElementById("btnCopy").textContent = t.btn_copy;
-  document.getElementById("btnDownload").textContent = t.btn_download;
-  document.getElementById("btnPrint").textContent = t.print_label;
-  document.getElementById("btnReset").textContent = t.btn_reset;
-  document.getElementById("helpBtn").textContent = t.help_btn;
-  document.getElementById("formEmpty").textContent = t.form_empty;
-  document.getElementById("previewEmpty").textContent = t.preview_empty;
-  document.getElementById("stageLabel").textContent = t.stage_label;
+  (document.getElementById("brandTitle") || {}).textContent = t.appTitle;
+  (document.getElementById("brandSubtitle") || {}).textContent = t.appSubtitle;
+  (document.getElementById("formTitle") || {}).textContent = t.form_title;
+  (document.getElementById("previewTitle") || {}).textContent = t.preview_title;
+  (document.getElementById("previewSubtitle") || {}).textContent = t.preview_subtitle;
+  (document.getElementById("btnCopy") || {}).textContent = t.btn_copy;
+  (document.getElementById("btnDownload") || {}).textContent = t.btn_download;
+  (document.getElementById("btnPrint") || {}).textContent = t.print_label;
+  (document.getElementById("btnReset") || {}).textContent = t.btn_reset;
+  (document.getElementById("helpBtn") || {}).textContent = t.help_btn;
+  (document.getElementById("formEmpty") || {}).textContent = t.form_empty;
+  (document.getElementById("previewEmpty") || {}).textContent = t.preview_empty;
+  (document.getElementById("stageLabel") || {}).textContent = t.stage_label;
   if (!state.site) {
-    document.getElementById("stageValue").textContent = t.stage_empty;
-    document.getElementById("formSubtitle").textContent = t.form_pick;
+    (document.getElementById("stageValue") || {}).textContent = t.stage_empty;
+    (document.getElementById("formSubtitle") || {}).textContent = t.form_pick;
   }
-  document.getElementById("reasoningLabel").textContent = t.reasoning_label;
+  (document.getElementById("reasoningLabel") || {}).textContent = t.reasoning_label;
 }
 
 /* ============ Init ============ */
