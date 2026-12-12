@@ -10,8 +10,8 @@ Each tool keeps working on its own. In index.html every tool is mounted in its
 own shadow root, so its styles and ids cannot clash with the others, and its
 script runs in its own function scope with a `document` that points to that
 shadow root. The shell (header, tabs, shared patient data, language) drives the
-tools only through their own buttons and inputs, so nothing inside them has to
-know it is embedded.
+tools through their own buttons and inputs. All three entry points embed the
+same case lifecycle script and can be used as single HTML files.
 """
 import datetime
 import pathlib
@@ -93,9 +93,12 @@ SHELL_CSS = r"""
     border-radius: 4px; padding: 5px 8px; min-width: 150px; }
   .pbar input:focus, .pbar select:focus { outline: none; border-color: var(--accent); }
   .pbar .f.wide input { min-width: 240px; }
-  .pbar .clear { margin-left: auto; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink-soft);
+  .pbar .case-actions { margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; }
+  .pbar button { border: 1px solid var(--line); background: var(--surface-2); color: var(--ink-soft);
     border-radius: 4px; padding: 6px 12px; font: inherit; font-size: 12.5px; cursor: pointer; }
-  .pbar .clear:hover { border-color: var(--accent); color: var(--accent-strong); }
+  .pbar button:hover { border-color: var(--accent); color: var(--accent-strong); }
+  .pbar .new-case { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .pbar .new-case:hover { background: var(--accent-strong); color: #fff; }
   .pbar .note { font-size: 11.5px; color: var(--ink-muted); }
   .view { display: none; }
   .view.on { display: block; }
@@ -151,7 +154,10 @@ SHELL_HTML = r"""
     <div class="f" id="fModality"><label for="sModality" data-t="p_modality">Modalidad</label>
       <select id="sModality"><option value="">—</option><option value="mri" data-t="m_mri">RM</option><option value="ct" data-t="m_ct">TC</option>
         <option value="ct_mri" data-t="m_ctmri">TC + RM</option><option value="petct">PET-TC</option><option value="petmri">PET-RM</option></select></div>
-    <button type="button" class="clear" id="sClear" data-t="p_clear">Borrar datos del paciente</button>
+    <div class="case-actions">
+      <button type="button" id="sClear" data-t="p_clear">Borrar solo nombre y NHC</button>
+      <button type="button" class="new-case" id="sNewCase" data-t="p_new_case">Nuevo caso</button>
+    </div>
   </div>
 </div>
 
@@ -236,7 +242,7 @@ SHELL_JS_WIRE = r"""
     es: { title: "Informes estructurados de neurorradiología", subtitle: "Informes guiados · plantillas · estadificación TNM",
       by: "Creado por", tab_home: "Inicio", tab_reports: "Informes guiados", tab_templates: "Plantillas", tab_hn: "Cabeza y cuello (TNM)",
       p_name: "Paciente", p_id: "NHC / ID", p_date: "Fecha del estudio", p_prevbrain: "Fecha previa (cerebro)",
-      p_prevspine: "Fecha previa (columna)", p_modality: "Modalidad", p_clear: "Borrar datos del paciente",
+      p_prevspine: "Fecha previa (columna)", p_modality: "Modalidad", p_clear: "Borrar solo nombre y NHC", p_new_case: "Nuevo caso",
       m_mri: "RM", m_ct: "TC", m_ctmri: "TC + RM",
       home_h: "Herramientas", home_lead: "Elige una herramienta. Los datos del paciente y el idioma se comparten entre todas, y cada formulario se guarda en este navegador.",
       c1_k: "Formulario guiado", c1_h: "Informes guiados", c1_p: "Formulario que redacta el informe en prosa mientras lo rellenas.",
@@ -247,11 +253,13 @@ SHELL_JS_WIRE = r"""
       c3_k: "Estadificación", c3_h: "Cabeza y cuello (TNM)", c3_p: "Cuestionario que calcula T, N, M y estadio, con referencias y casos de ejemplo.",
       c3_l1: "AJCC v9: nasofaringe, orofaringe VPH, glándula salival", c3_l2: "AJCC 8ª / UICC 9ª: resto de sitios, paratiroides",
       privacy: "Todo se procesa en tu navegador: no se envía nada a ningún servidor. Herramienta de apoyo; no sustituye al juicio clínico.",
-      standalone: "Versiones sueltas:", built: "Actualizado", clear_confirm: "¿Borrar los datos del paciente en todas las herramientas?" },
+      standalone: "Versiones sueltas:", built: "Actualizado",
+      clear_confirm: "¿Borrar el nombre y el NHC de este mismo caso? Se conservarán las fechas, la modalidad y los hallazgos. Para cambiar de paciente, usa «Nuevo caso».",
+      new_case_confirm: "¿Iniciar un caso nuevo? Se borrarán los datos del paciente, los hallazgos, los textos editados y la estadificación de todas las herramientas." },
     en: { title: "Neuroradiology structured reporting", subtitle: "Guided reports · templates · TNM staging",
       by: "Created by", tab_home: "Home", tab_reports: "Guided reports", tab_templates: "Templates", tab_hn: "Head & neck (TNM)",
       p_name: "Patient", p_id: "MRN / ID", p_date: "Exam date", p_prevbrain: "Prior date (brain)",
-      p_prevspine: "Prior date (spine)", p_modality: "Modality", p_clear: "Clear patient data",
+      p_prevspine: "Prior date (spine)", p_modality: "Modality", p_clear: "Clear name and MRN only", p_new_case: "New case",
       m_mri: "MRI", m_ct: "CT", m_ctmri: "CT + MRI",
       home_h: "Tools", home_lead: "Pick a tool. Patient data and language are shared across tools, and each form is saved in this browser.",
       c1_k: "Guided form", c1_h: "Guided reports", c1_p: "A form that writes the report in prose as you fill it in.",
@@ -262,7 +270,9 @@ SHELL_JS_WIRE = r"""
       c3_k: "Staging", c3_h: "Head & neck (TNM)", c3_p: "A questionnaire that computes T, N, M and stage, with references and example cases.",
       c3_l1: "AJCC v9: nasopharynx, HPV oropharynx, salivary gland", c3_l2: "AJCC 8th / UICC 9th: other sites, parathyroid",
       privacy: "Everything runs in your browser: nothing is sent to any server. A support tool; it does not replace clinical judgment.",
-      standalone: "Standalone versions:", built: "Updated", clear_confirm: "Clear patient data in every tool?" }
+      standalone: "Standalone versions:", built: "Updated",
+      clear_confirm: "Clear the name and MRN for this same case? Dates, modality and findings will be kept. To change patients, use “New case”.",
+      new_case_confirm: "Start a new case? Patient details, findings, edited reports and staging will be cleared from all tools." }
   };
   const LS = "neuro_app_v1";
   const ms = __roots.ms, hn = __roots.hn;
@@ -357,7 +367,16 @@ SHELL_JS_WIRE = r"""
   Object.keys(MAP).forEach(id => $(id).addEventListener($(id).tagName === "SELECT" ? "change" : "input", () => push(id)));
   $("sClear").addEventListener("click", () => {
     if (!confirm(T[lang].clear_confirm)) return;
-    Object.keys(MAP).forEach(id => { $(id).value = ""; push(id); });
+    ["sName", "sId"].forEach(id => { $(id).value = ""; push(id); });
+    $("sName").focus();
+  });
+  $("sNewCase").addEventListener("click", () => {
+    if (confirm(T[lang].new_case_confirm)) CaseSession.start();
+  });
+  CaseSession.onReset(() => {
+    Object.keys(MAP).forEach(id => { $(id).value = ""; });
+    refreshFields();
+    $("sName").focus();
   });
   // Clicks inside a tool can change its template (which prior dates apply) or reset its patient fields.
   [["host-ms", ms], ["host-hn", hn]].forEach(([hostId, root]) => {
@@ -384,11 +403,25 @@ SHELL_JS_WIRE = r"""
 """
 
 
+def sync_case_script(path, script):
+    """Keep each standalone HTML usable offline, including as a single file."""
+    source = path.read_text(encoding="utf-8")
+    updated, count = re.subn(r'<script id="case-session">.*?</script>', lambda _: script,
+                             source, flags=re.S)
+    if count != 1:
+        raise ValueError(f"{path.name}: expected one embedded case-session script")
+    if updated != source:
+        path.write_text(updated, encoding="utf-8")
+
+
 def build():
     parts = []
     templates = []
     tool_scripts = []
+    case_js = (ROOT / "case_session.js").read_text(encoding="utf-8")
+    case_script = '<script id="case-session">\n' + case_js + '</script>'
     for tool_id, src, extra_css in TOOLS:
+        sync_case_script(ROOT / src, case_script)
         css, markup, js = extract(ROOT / src)
         templates.append(
             '<template id="tpl-%s"><style>%s\n/* --- embedded in index.html --- */%s</style>'
@@ -410,6 +443,7 @@ def build():
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>%s</style>
+%s
 </head>
 <body>
 %s
@@ -423,7 +457,7 @@ document.addEventListener("DOMContentLoaded", () => {
 </script>
 </body>
 </html>
-""" % (SHELL_CSS, SHELL_HTML.replace("__BUILD_DATE__", build_date), "\n".join(templates),
+""" % (SHELL_CSS, case_script, SHELL_HTML.replace("__BUILD_DATE__", build_date), "\n".join(templates),
        SHELL_JS_MOUNT, "\n".join(tool_scripts), SHELL_JS_WIRE)
     (ROOT / "index.html").write_text(page, encoding="utf-8")
     print("index.html written (%d KB)" % (len(page.encode("utf-8")) // 1024))

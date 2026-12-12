@@ -48,9 +48,12 @@
     border-radius: 4px; padding: 5px 8px; min-width: 150px; }
   .pbar input:focus, .pbar select:focus { outline: none; border-color: var(--accent); }
   .pbar .f.wide input { min-width: 240px; }
-  .pbar .clear { margin-left: auto; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink-soft);
+  .pbar .case-actions { margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; }
+  .pbar button { border: 1px solid var(--line); background: var(--surface-2); color: var(--ink-soft);
     border-radius: 4px; padding: 6px 12px; font: inherit; font-size: 12.5px; cursor: pointer; }
-  .pbar .clear:hover { border-color: var(--accent); color: var(--accent-strong); }
+  .pbar button:hover { border-color: var(--accent); color: var(--accent-strong); }
+  .pbar .new-case { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .pbar .new-case:hover { background: var(--accent-strong); color: #fff; }
   .pbar .note { font-size: 11.5px; color: var(--ink-muted); }
   .view { display: none; }
   .view.on { display: block; }
@@ -75,6 +78,123 @@
     body { background: #fff; }
   }
 </style>
+<script id="case-session">
+// Inlined by build.py so each HTML file also works on its own.
+const CaseSession = (() => {
+  const markerKey = "neuro_case_v1";
+  const preferenceKeys = {
+    ms_builder_state_v4: ["lang", "activeTab", "patientBarCollapsed"],
+    hn_staging_state_v1: ["lang", "patientBarCollapsed"]
+  };
+  const resetTools = new Map();
+  const afterReset = [];
+  let current;
+  let reloading = false;
+
+  function loadMarker() {
+    const raw = localStorage.getItem(markerKey);
+    if (raw === null) return { id: null, preferences: {} }; // Existing installations.
+    const marker = JSON.parse(raw);
+    if (typeof marker.id !== "string" || !marker.id) throw new Error("Invalid case marker");
+    return marker;
+  }
+  try { current = loadMarker(); } catch (_) { /* Storage may be unavailable. */ }
+
+  function draftKey(key, marker) {
+    return marker.id === null ? key : key + ".case." + marker.id;
+  }
+  function readDraft(key, marker) {
+    const raw = localStorage.getItem(draftKey(key, marker));
+    if (raw) {
+      try { return JSON.parse(raw); } catch (_) { /* Unreadable draft. */ }
+    }
+    return marker.preferences?.[key] || null;
+  }
+  function reloadCurrent() {
+    if (!reloading) {
+      reloading = true;
+      location.reload();
+    }
+    return false;
+  }
+  function isCurrent() {
+    try {
+      if (!current || reloading) return false;
+      if (loadMarker().id === current.id) return true;
+      // Another open copy has started a case. Mount its latest draft, including any
+      // answers already entered there; resetting here would destroy those answers.
+      return reloadCurrent();
+    } catch (_) { /* Do not write a draft if its case cannot be verified. */ }
+    return false;
+  }
+  function read(key) {
+    try { return isCurrent() ? readDraft(key, current) : null; } catch (_) { return null; }
+  }
+  function save(key, state) {
+    if (!isCurrent()) return;
+    const path = draftKey(key, current);
+    try {
+      localStorage.setItem(path, JSON.stringify(state));
+      // A late write can only touch the old case's key. Remove it if a reset raced us.
+      if (loadMarker().id !== current.id) {
+        localStorage.removeItem(path);
+        isCurrent();
+      }
+    } catch (_) { /* Forms can also be edited in memory. */ }
+  }
+  function start() {
+    if (reloading) return false;
+    const previous = current;
+    try {
+      const marker = loadMarker();
+      if (!previous || marker.id !== previous.id) return reloadCurrent();
+      const preferences = {};
+      for (const [key, names] of Object.entries(preferenceKeys)) {
+        const draft = readDraft(key, previous) || {};
+        preferences[key] = {};
+        for (const name of names) {
+          if (Object.hasOwn(draft, name)) preferences[key][name] = draft[name];
+        }
+      }
+      const id = crypto.getRandomValues(new Uint32Array(4)).join("-");
+      const next = { id, preferences };
+      // One durable write switches both tools, including unmounted tools and legacy
+      // drafts. A crash here can never restore the previous case as the new one.
+      localStorage.setItem(markerKey, JSON.stringify(next));
+      current = next;
+    } catch (_) {
+      alert(document.documentElement.lang === "en"
+        ? "Could not start a new case. Check that browser storage is available and try again."
+        : "No se ha podido iniciar un caso nuevo. Comprueba que el almacenamiento del navegador esté disponible y vuelve a intentarlo.");
+      return false;
+    }
+
+    for (const key of Object.keys(preferenceKeys)) {
+      try { localStorage.removeItem(draftKey(key, previous)); } catch (_) { /* Already isolated. */ }
+    }
+    try {
+      resetTools.forEach(reset => reset());
+      afterReset.forEach(notify => notify());
+    } catch (_) {
+      // The switch is already durable. Discard the partially reset DOM and block
+      // saves until the new page has restored the current case.
+      return reloadCurrent();
+    }
+    return true;
+  }
+
+  window.addEventListener("storage", event => {
+    if (event.key === markerKey || event.key === null) isCurrent();
+  });
+  window.addEventListener("pageshow", isCurrent); // Includes back/forward cache restores.
+  window.addEventListener("focus", isCurrent);
+  return {
+    register(key, reset) { resetTools.set(key, reset); },
+    onReset(notify) { afterReset.push(notify); },
+    read, save, isCurrent, start
+  };
+})();
+</script>
 </head>
 <body>
 
@@ -107,7 +227,10 @@
     <div class="f" id="fModality"><label for="sModality" data-t="p_modality">Modalidad</label>
       <select id="sModality"><option value="">—</option><option value="mri" data-t="m_mri">RM</option><option value="ct" data-t="m_ct">TC</option>
         <option value="ct_mri" data-t="m_ctmri">TC + RM</option><option value="petct">PET-TC</option><option value="petmri">PET-RM</option></select></div>
-    <button type="button" class="clear" id="sClear" data-t="p_clear">Borrar datos del paciente</button>
+    <div class="case-actions">
+      <button type="button" id="sClear" data-t="p_clear">Borrar solo nombre y NHC</button>
+      <button type="button" class="new-case" id="sNewCase" data-t="p_new_case">Nuevo caso</button>
+    </div>
   </div>
 </div>
 
@@ -142,7 +265,7 @@
     <div class="small">
       <span data-t="privacy">Todo se procesa en tu navegador: no se envía nada a ningún servidor. Herramienta de apoyo; no sustituye al juicio clínico.</span>
       <br><span data-t="standalone">Versiones sueltas:</span> <a href="ms_builder.html">ms_builder.html</a> · <a href="hn_staging.html">hn_staging.html</a> · <a href="instrucciones.txt">instrucciones.txt</a>
-      · <span data-t="built">Actualizado</span> 11/12/2026
+      · <span data-t="built">Actualizado</span> 12/12/2026
     </div>
   </div>
 </section>
@@ -317,6 +440,11 @@
   .patient-bar-wrap {
     margin-bottom: 18px;
   }
+  .patient-bar-actions {
+    display: flex;
+    gap: 8px;
+  }
+  .patient-bar-actions .btn { flex: none; }
   .patient-bar-toggle {
     background: var(--surface);
     border: 1px solid var(--line);
@@ -978,10 +1106,13 @@
 
 <!-- Patient bar (shared across tabs, collapsible) -->
 <div class="patient-bar-wrap" id="patientBarWrap">
-  <button type="button" class="patient-bar-toggle" id="patientBarToggle">
-    <span class="pb-summary" id="pbSummary">Datos del paciente (vacío)</span>
-    <span class="pb-chevron" id="pbChevron">▾</span>
-  </button>
+  <div class="patient-bar-actions">
+    <button type="button" class="patient-bar-toggle" id="patientBarToggle">
+      <span class="pb-summary" id="pbSummary">Datos del paciente (vacío)</span>
+      <span class="pb-chevron" id="pbChevron">▾</span>
+    </button>
+    <button type="button" class="btn btn-secondary" id="btnNewCase" data-i18n="new_case">Nuevo caso</button>
+  </div>
   <div class="patient-bar collapsed" id="patientBar">
     <div class="field">
       <label data-i18n="lbl_patient">Paciente</label>
@@ -1241,6 +1372,8 @@
 
   /* Patient bar */
   .patient-bar-wrap { margin-bottom: 14px; }
+  .patient-bar-heading { display: flex; gap: 8px; }
+  .patient-bar-heading .btn { flex-shrink: 0; }
   .patient-bar-toggle {
     display: flex;
     align-items: center;
@@ -1909,11 +2042,14 @@
   </header>
 
   <div class="patient-bar-wrap">
-    <button class="patient-bar-toggle" id="patientBarToggle">
-      <span class="pb-chevron" id="pbChevron">▸</span>
-      <span id="pbToggleLabel">Datos del paciente</span>
-      <span class="pb-summary" id="pbSummary"></span>
-    </button>
+    <div class="patient-bar-heading">
+      <button class="patient-bar-toggle" id="patientBarToggle">
+        <span class="pb-chevron" id="pbChevron">▸</span>
+        <span id="pbToggleLabel">Datos del paciente</span>
+        <span class="pb-summary" id="pbSummary"></span>
+      </button>
+      <button type="button" class="btn btn-secondary" id="btnNewCase">Nuevo caso</button>
+    </div>
     <div class="patient-bar collapsed" id="patientBar">
       <div class="pb-grid">
         <div class="pb-field">
@@ -1976,7 +2112,7 @@
           <button class="btn btn-primary" id="btnCopy">⧉ Copiar texto</button>
           <button class="btn btn-secondary" id="btnDownload">↓ Descargar .txt</button>
           <button class="btn btn-secondary" id="btnPrint">🖨 Imprimir</button>
-          <button class="btn btn-ghost" id="btnReset">Vaciar</button>
+          <button class="btn btn-ghost" id="btnReset">Vaciar este cuestionario</button>
         </div>
       </div>
     </div>
@@ -2072,12 +2208,14 @@ const UI = {
     btn_copy: "⧉ Copy text",
     btn_download: "↓ Download .txt",
     btn_reset: "Clear form",
+    new_case: "New case",
+    confirm_new_case: "Start a new case? This clears the patient details, findings and drafts in both reporting and staging tools in this browser.",
     btn_edit: "✎ Edit text",
     btn_edit_off: "↺ Back to form",
-    preview_subtitle_edit: "Editing manually — form changes paused.",
+    preview_subtitle_edit: "Manual editing. Review form changes in this draft and check any manually edited patient header.",
     free_text: "Free text…",
     optional_tag: "optional",
-    confirm_reset: "Clear all form fields?",
+    confirm_reset: "Clear this form and its report for the current patient?",
     toast_reset: "Form cleared",
     toast_copied: "Text copied to clipboard",
     toast_copyfail: "Could not copy",
@@ -2214,12 +2352,14 @@ const UI = {
     btn_copy: "⧉ Copiar texto",
     btn_download: "↓ Descargar .txt",
     btn_reset: "Vaciar formulario",
+    new_case: "Nuevo caso",
+    confirm_new_case: "¿Iniciar un caso nuevo? Se borrarán los datos del paciente, los hallazgos y los borradores del generador de informes y de la estadificación en este navegador.",
     btn_edit: "✎ Editar texto",
     btn_edit_off: "↺ Volver al form",
-    preview_subtitle_edit: "Editando manualmente — los cambios del form están en pausa.",
+    preview_subtitle_edit: "Edición manual. Revisa los cambios del formulario en este borrador y cualquier cabecera editada a mano.",
     free_text: "Texto libre…",
     optional_tag: "opcional",
-    confirm_reset: "¿Vaciar todos los campos del formulario?",
+    confirm_reset: "¿Vaciar este formulario y su informe para el paciente actual?",
     toast_reset: "Formulario vaciado",
     toast_copied: "Texto copiado al portapapeles",
     toast_copyfail: "No se pudo copiar",
@@ -5915,19 +6055,22 @@ const GEN_CATEGORIES = (() => {
 
 
 /* ===================== State ===================== */
+function emptyPatient() {
+  return { name:"", id:"", date:"", prevBrain:"", prevSpine:"" };
+}
+function emptyGeneral() {
+  return { template: null, perTpl: {} };
+}
 const state = {
   lang: "es",
   activeTab: "em",  // 'em' | 'general'
   template: null,
   answers: {},
-  patient: { name:"", id:"", date:"", prevBrain:"", prevSpine:"" },
+  patient: emptyPatient(),
   // sequences: per-template-key memory of selected chips and any custom override
   sequences: {}, // shape: { [tplKey]: { brain: {sel:[...], custom:""}, spine: {sel:[...], custom:""}, optic: {sel:[...], custom:""} } }
   // General-tab state (one record per template key)
-  general: {
-    template: null,
-    perTpl: {} // shape: { [tplKey]: { altLines:{idx:bool}, ph:{id:str}, alt:{id:int}, freeText: null|str } }
-  }
+  general: emptyGeneral()
 };
 
 /* ===================== General-tab parser ===================== */
@@ -6237,17 +6380,7 @@ function genRenderPreview() {
     pv.innerHTML = '<span class="ph">' + escapeHtml(t.preview_empty) + '</span>';
     return;
   }
-  // Build header lines (patient bar) like the EM preview
-  const headerLines = [];
-  if (state.patient.name) headerLines.push(t.lbl_patient + ": " + state.patient.name);
-  const idDate = [];
-  if (state.patient.id) idDate.push(t.lbl_id + ": " + state.patient.id);
-  if (state.patient.date) idDate.push(t.lbl_examdate + ": " + dateOrPh(state.patient.date));
-  if (idDate.length) headerLines.push(idDate.join("   "));
-  if (headerLines.length) headerLines.push("");
-  const body = genBuildText();
-  const full = (headerLines.length ? headerLines.join("\n") + "\n" : "") + body;
-  pv.innerHTML = previewToHtml(full);
+  pv.innerHTML = previewToHtml(genBuildFullText());
 }
 
 /* ===================== General-tab chooser ===================== */
@@ -6948,7 +7081,7 @@ function renderPreview() {
     }
     pv.style.display = "none";
   } else {
-    if (ta) { ta.style.display = "none"; }
+    if (ta) { ta.style.display = "none"; ta.value = ""; }
     pv.style.display = "";
     pv.classList.remove("locked-by-edit");
     pv.innerHTML = previewToHtml(buildAutoText());
@@ -6963,19 +7096,22 @@ function buildFullText() {
   return buildAutoText();
 }
 
-/* Always builds the auto-rendered text from form, regardless of edit mode. */
-function buildAutoText() {
-  if (!state.template) return "";
-  const tpl = TEMPLATES[state.template];
-  const t = UI[state.lang];
+function patientHeader(lang) {
+  const t = UI[lang];
   const headerLines = [];
   if (state.patient.name) headerLines.push(t.lbl_patient + ": " + state.patient.name);
   const idDate = [];
   if (state.patient.id) idDate.push(t.lbl_id + ": " + state.patient.id);
   if (state.patient.date) idDate.push(t.lbl_examdate + ": " + dateOrPh(state.patient.date));
   if (idDate.length) headerLines.push(idDate.join("   "));
-  if (headerLines.length) headerLines.push("");
-  return (headerLines.length ? headerLines.join("\n") + "\n" : "") + tpl.render(state.answers, state.patient, state.lang);
+  return headerLines.length ? headerLines.join("\n") + "\n\n" : "";
+}
+
+/* Always builds the auto-rendered text from form, regardless of edit mode. */
+function buildAutoText() {
+  if (!state.template) return "";
+  const tpl = TEMPLATES[state.template];
+  return patientHeader(state.lang) + tpl.render(state.answers, state.patient, state.lang);
 }
 
 /* Toggle edit mode for preview */
@@ -7019,13 +7155,11 @@ function refreshPreviewSubtitle() {
 /* ===================== Persistence ===================== */
 const LS_KEY = "ms_builder_state_v4";
 function save() {
-  try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch(e) {}
+  CaseSession.save(LS_KEY, state);
 }
 function restore() {
   try {
-    const raw = localStorage.getItem(LS_KEY);
-    if (!raw) return;
-    const obj = JSON.parse(raw);
+    const obj = CaseSession.read(LS_KEY);
     if (obj && typeof obj === "object") {
       state.lang = obj.lang || "es";
       state.activeTab = (obj.activeTab === "general") ? "general" : "em";
@@ -7193,25 +7327,48 @@ function applyTabVisibility() {
 
 /* Builds the full general-tab report text (with patient header) for copy/download */
 function genBuildFullText() {
-  const tplKey = state.general.template;
-  if (!tplKey) return "";
-  const t = UI[state.lang];
-  const headerLines = [];
-  if (state.patient.name) headerLines.push(t.lbl_patient + ": " + state.patient.name);
-  const idDate = [];
-  if (state.patient.id) idDate.push(t.lbl_id + ": " + state.patient.id);
-  if (state.patient.date) idDate.push(t.lbl_examdate + ": " + dateOrPh(state.patient.date));
-  if (idDate.length) headerLines.push(idDate.join("   "));
-  if (headerLines.length) headerLines.push("");
-  return (headerLines.length ? headerLines.join("\n") + "\n" : "") + genBuildText();
+  if (!state.general.template) return "";
+  return patientHeader(state.lang) + genBuildText();
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+  const patientInputs = { name:"pName", id:"pId", date:"pDate", prevBrain:"pPrevBrain", prevSpine:"pPrevSpine" };
+
+  function resetCase() {
+    state.patient = emptyPatient();
+    state.template = null;
+    state.answers = {};
+    state.sequences = {};
+    state.editableMode = false;
+    state.editedText = null;
+    state.general = emptyGeneral();
+    genQuery = "";
+    document.getElementById("genSearch").value = "";
+    for (const id of Object.values(patientInputs)) document.getElementById(id).value = "";
+    refreshPatientBarSummary();
+    renderChooser();
+    togglePrevSpineField();
+    refreshEditToggleButton();
+    refreshPreviewSubtitle();
+    renderForm();
+    renderPreview();
+    genRenderChooser();
+    genRenderEditor();
+    genRenderPreview();
+    save();
+  }
+  CaseSession.register(LS_KEY, resetCase);
   restore();
+  document.getElementById("btnNewCase").addEventListener("click", () => {
+    if (confirm(UI[state.lang].confirm_new_case)) CaseSession.start();
+  });
 
   // Language toggle clicks
   document.querySelectorAll(".lang-toggle button").forEach(b => {
-    b.addEventListener("click", () => setLang(b.dataset.lang));
+    b.addEventListener("click", () => {
+      setLang(b.dataset.lang);
+      refreshPatientBarSummary();
+    });
   });
 
   // Tab switching
@@ -7220,28 +7377,26 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // Patient inputs (shared across tabs)
-  const bind = (id, key) => {
+  for (const [key, id] of Object.entries(patientInputs)) {
     const el = document.getElementById(id);
-    if (!el) return;
+    el.value = state.patient[key];
     el.addEventListener("input", () => {
+      // An edited report may have been started in either language. Only replace
+      // its generated header if the user has left that header intact.
+      const edited = state.editableMode && typeof state.editedText === "string";
+      const headerLang = edited && [state.lang, state.lang === "es" ? "en" : "es"]
+        .find(lang => state.editedText.startsWith(patientHeader(lang)));
+      const oldHeader = headerLang && patientHeader(headerLang);
       state.patient[key] = el.value;
+      if (headerLang) {
+        state.editedText = patientHeader(headerLang) + state.editedText.slice(oldHeader.length);
+      }
       renderPreview();
       genRenderPreview();
+      refreshPatientBarSummary();
       save();
     });
-  };
-  bind("pName", "name");
-  bind("pId", "id");
-  bind("pDate", "date");
-  bind("pPrevBrain", "prevBrain");
-  bind("pPrevSpine", "prevSpine");
-
-  // Restore patient field values
-  ["name","id","date","prevBrain","prevSpine"].forEach(k => {
-    const map = { name:"pName", id:"pId", date:"pDate", prevBrain:"pPrevBrain", prevSpine:"pPrevSpine" };
-    const el = document.getElementById(map[k]);
-    if (el && state.patient[k]) el.value = state.patient[k];
-  });
+  }
 
   // Patient bar collapse logic
   function refreshPatientBarSummary() {
@@ -7273,15 +7428,10 @@ document.addEventListener("DOMContentLoaded", () => {
   // Auto-expand if any patient field has a value (on first load)
   const hasPatient = !!(state.patient.name || state.patient.id || state.patient.date ||
                        state.patient.prevBrain || state.patient.prevSpine);
-  togglePatientBar(state.patientBarCollapsed === false ? false : !hasPatient);
+  togglePatientBar(state.patientBarCollapsed ?? !hasPatient);
   refreshPatientBarSummary();
   const pbToggleBtn = document.getElementById("patientBarToggle");
   if (pbToggleBtn) pbToggleBtn.addEventListener("click", () => togglePatientBar());
-  // Update summary live as user types
-  ["pName","pId","pDate","pPrevBrain","pPrevSpine"].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.addEventListener("input", refreshPatientBarSummary);
-  });
 
   // ============ EM tab actions ============
   document.getElementById("btnCopy").addEventListener("click", async () => {
@@ -7321,20 +7471,13 @@ document.addEventListener("DOMContentLoaded", () => {
     const t = UI[state.lang];
     if (!confirm(t.confirm_reset)) return;
     state.answers = {};
-    state.patient = { name:"", id:"", date:"", prevBrain:"", prevSpine:"" };
-    state.sequences = {};
+    delete state.sequences[state.template];
     state.editableMode = false;
     state.editedText = null;
-    document.getElementById("pName").value = "";
-    document.getElementById("pId").value = "";
-    document.getElementById("pDate").value = "";
-    document.getElementById("pPrevBrain").value = "";
-    const ps = document.getElementById("pPrevSpine"); if (ps) ps.value = "";
     refreshEditToggleButton();
     refreshPreviewSubtitle();
     renderForm();
     renderPreview();
-    genRenderPreview();
     save();
     showToast(t.toast_reset);
   });
@@ -7454,7 +7597,9 @@ const UI = {
     reasoning_label: "¿Por qué este TNM?",
     btn_copy: "⧉ Copiar texto",
     btn_download: "↓ Descargar .txt",
-    btn_reset: "Vaciar",
+    btn_reset: "Vaciar este cuestionario",
+    btn_new_case: "Nuevo caso",
+    confirm_new_case: "¿Iniciar un caso nuevo? Se borrarán los datos del paciente y todas sus respuestas en los informes guiados y en cabeza y cuello, incluidos todos los sitios anatómicos. Para corregir un identificador del mismo caso, edita el campo correspondiente.",
     toast_copied: "Copiado al portapapeles",
     toast_reset: "Formulario vacío",
     confirm_reset: "¿Seguro? Se borrarán todas las respuestas del formulario actual.",
@@ -7532,7 +7677,9 @@ const UI = {
     reasoning_label: "Why this TNM?",
     btn_copy: "⧉ Copy text",
     btn_download: "↓ Download .txt",
-    btn_reset: "Clear",
+    btn_reset: "Clear this questionnaire",
+    btn_new_case: "New case",
+    confirm_new_case: "Start a new case? Patient details and all answers will be cleared in guided reports and head and neck staging, including every anatomic site. To correct an identifier for the same case, edit its field.",
     toast_copied: "Copied to clipboard",
     toast_reset: "Form cleared",
     confirm_reset: "Are you sure? All current answers will be deleted.",
@@ -7600,22 +7747,22 @@ const UI = {
 
 /* ============ State ============ */
 const LS_KEY = "hn_staging_state_v1";
+function emptyCase() {
+  return { site: null, answers: {}, patient: { name: "", id: "", date: "", modality: "" } };
+}
 const state = {
+  ...emptyCase(),
   lang: "es",
-  site: null,
-  answers: {},
-  patient: { name: "", id: "", date: "", modality: "" },
   patientBarCollapsed: true
 };
 
 function save() {
-  try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch(e) {}
+  CaseSession.save(LS_KEY, state);
 }
 function restore() {
   try {
-    const raw = localStorage.getItem(LS_KEY);
-    if (!raw) return;
-    const obj = JSON.parse(raw);
+    const obj = CaseSession.read(LS_KEY);
+    if (!obj) return;
     if (obj.lang === "en" || obj.lang === "es") state.lang = obj.lang;
     if (obj.site) state.site = obj.site;
     if (obj.answers && typeof obj.answers === "object") state.answers = obj.answers;
@@ -10966,7 +11113,11 @@ function renderPreview() {
   if (!state.site) {
     tnmBlk.innerHTML = "";
     stageBox.style.display = "none";
+    stageBox.classList.add("empty");
+    stageVal.textContent = t.stage_empty;
     reasonBlk.style.display = "none";
+    reasonBlk.open = false;
+    reasonList.replaceChildren();
     previewText.innerHTML = renderLanding(t);
     previewSubtitle.textContent = t.preview_subtitle;
     return;
@@ -11126,6 +11277,7 @@ function applyModalityToTechnique(reportText) {
 }
 
 /* Patient bar UI */
+const patientFields = { pName: "name", pId: "id", pDate: "date", pModality: "modality" };
 function refreshPatientBar() {
   const t = UI[state.lang];
   const collapsed = state.patientBarCollapsed;
@@ -11139,6 +11291,10 @@ function refreshPatientBar() {
 
   // Summary text
   const p = state.patient;
+  Object.entries(patientFields).forEach(([id, key]) => {
+    const el = document.getElementById(id);
+    if (el.value !== p[key]) el.value = p[key];
+  });
   const parts = [];
   if (p.name) parts.push(p.name);
   if (p.id) parts.push("#" + p.id);
@@ -11146,8 +11302,20 @@ function refreshPatientBar() {
   document.getElementById("pbSummary").textContent = parts.length ? parts.join(" · ") : t.pb_empty;
 }
 
+function resetCase() {
+  Object.assign(state, emptyCase());
+  save();
+  refreshPatientBar();
+  renderSiteChooser();
+  renderForm();
+  renderPreview();
+}
+
 /* ============ Buttons ============ */
 function setupButtons() {
+  document.getElementById("btnNewCase").addEventListener("click", () => {
+    if (confirm(UI[state.lang].confirm_new_case)) CaseSession.start();
+  });
   document.getElementById("btnCopy").addEventListener("click", async () => {
     const t = UI[state.lang];
     if (!state.site) return;
@@ -11230,12 +11398,8 @@ function setupButtons() {
     refreshPatientBar();
     save();
   });
-  ["pName", "pId", "pDate", "pModality"].forEach(id => {
+  Object.entries(patientFields).forEach(([id, stateKey]) => {
     const el = document.getElementById(id);
-    if (!el) return;
-    const key = id.substring(1).toLowerCase(); // pName→name, pId→id, pDate→date, pModality→modality
-    const stateKey = key === "modality" ? "modality" : key;
-    el.value = state.patient[stateKey] || "";
     el.addEventListener("input", () => {
       state.patient[stateKey] = el.value;
       refreshPatientBar();
@@ -11264,6 +11428,7 @@ function applyChromeI18n() {
   (document.getElementById("btnDownload") || {}).textContent = t.btn_download;
   (document.getElementById("btnPrint") || {}).textContent = t.print_label;
   (document.getElementById("btnReset") || {}).textContent = t.btn_reset;
+  document.getElementById("btnNewCase").textContent = t.btn_new_case;
   (document.getElementById("helpBtn") || {}).textContent = t.help_btn;
   (document.getElementById("formEmpty") || {}).textContent = t.form_empty;
   (document.getElementById("previewEmpty") || {}).textContent = t.preview_empty;
@@ -11277,6 +11442,7 @@ function applyChromeI18n() {
 
 /* ============ Init ============ */
 document.addEventListener("DOMContentLoaded", () => {
+  CaseSession.register(LS_KEY, resetCase);
   restore();
   // Apply restored language to toggle UI
   document.querySelectorAll(".lang-toggle button").forEach(b => {
@@ -11299,7 +11465,7 @@ document.addEventListener("DOMContentLoaded", () => {
     es: { title: "Informes estructurados de neurorradiología", subtitle: "Informes guiados · plantillas · estadificación TNM",
       by: "Creado por", tab_home: "Inicio", tab_reports: "Informes guiados", tab_templates: "Plantillas", tab_hn: "Cabeza y cuello (TNM)",
       p_name: "Paciente", p_id: "NHC / ID", p_date: "Fecha del estudio", p_prevbrain: "Fecha previa (cerebro)",
-      p_prevspine: "Fecha previa (columna)", p_modality: "Modalidad", p_clear: "Borrar datos del paciente",
+      p_prevspine: "Fecha previa (columna)", p_modality: "Modalidad", p_clear: "Borrar solo nombre y NHC", p_new_case: "Nuevo caso",
       m_mri: "RM", m_ct: "TC", m_ctmri: "TC + RM",
       home_h: "Herramientas", home_lead: "Elige una herramienta. Los datos del paciente y el idioma se comparten entre todas, y cada formulario se guarda en este navegador.",
       c1_k: "Formulario guiado", c1_h: "Informes guiados", c1_p: "Formulario que redacta el informe en prosa mientras lo rellenas.",
@@ -11310,11 +11476,13 @@ document.addEventListener("DOMContentLoaded", () => {
       c3_k: "Estadificación", c3_h: "Cabeza y cuello (TNM)", c3_p: "Cuestionario que calcula T, N, M y estadio, con referencias y casos de ejemplo.",
       c3_l1: "AJCC v9: nasofaringe, orofaringe VPH, glándula salival", c3_l2: "AJCC 8ª / UICC 9ª: resto de sitios, paratiroides",
       privacy: "Todo se procesa en tu navegador: no se envía nada a ningún servidor. Herramienta de apoyo; no sustituye al juicio clínico.",
-      standalone: "Versiones sueltas:", built: "Actualizado", clear_confirm: "¿Borrar los datos del paciente en todas las herramientas?" },
+      standalone: "Versiones sueltas:", built: "Actualizado",
+      clear_confirm: "¿Borrar el nombre y el NHC de este mismo caso? Se conservarán las fechas, la modalidad y los hallazgos. Para cambiar de paciente, usa «Nuevo caso».",
+      new_case_confirm: "¿Iniciar un caso nuevo? Se borrarán los datos del paciente, los hallazgos, los textos editados y la estadificación de todas las herramientas." },
     en: { title: "Neuroradiology structured reporting", subtitle: "Guided reports · templates · TNM staging",
       by: "Created by", tab_home: "Home", tab_reports: "Guided reports", tab_templates: "Templates", tab_hn: "Head & neck (TNM)",
       p_name: "Patient", p_id: "MRN / ID", p_date: "Exam date", p_prevbrain: "Prior date (brain)",
-      p_prevspine: "Prior date (spine)", p_modality: "Modality", p_clear: "Clear patient data",
+      p_prevspine: "Prior date (spine)", p_modality: "Modality", p_clear: "Clear name and MRN only", p_new_case: "New case",
       m_mri: "MRI", m_ct: "CT", m_ctmri: "CT + MRI",
       home_h: "Tools", home_lead: "Pick a tool. Patient data and language are shared across tools, and each form is saved in this browser.",
       c1_k: "Guided form", c1_h: "Guided reports", c1_p: "A form that writes the report in prose as you fill it in.",
@@ -11325,7 +11493,9 @@ document.addEventListener("DOMContentLoaded", () => {
       c3_k: "Staging", c3_h: "Head & neck (TNM)", c3_p: "A questionnaire that computes T, N, M and stage, with references and example cases.",
       c3_l1: "AJCC v9: nasopharynx, HPV oropharynx, salivary gland", c3_l2: "AJCC 8th / UICC 9th: other sites, parathyroid",
       privacy: "Everything runs in your browser: nothing is sent to any server. A support tool; it does not replace clinical judgment.",
-      standalone: "Standalone versions:", built: "Updated", clear_confirm: "Clear patient data in every tool?" }
+      standalone: "Standalone versions:", built: "Updated",
+      clear_confirm: "Clear the name and MRN for this same case? Dates, modality and findings will be kept. To change patients, use “New case”.",
+      new_case_confirm: "Start a new case? Patient details, findings, edited reports and staging will be cleared from all tools." }
   };
   const LS = "neuro_app_v1";
   const ms = __roots.ms, hn = __roots.hn;
@@ -11420,7 +11590,16 @@ document.addEventListener("DOMContentLoaded", () => {
   Object.keys(MAP).forEach(id => $(id).addEventListener($(id).tagName === "SELECT" ? "change" : "input", () => push(id)));
   $("sClear").addEventListener("click", () => {
     if (!confirm(T[lang].clear_confirm)) return;
-    Object.keys(MAP).forEach(id => { $(id).value = ""; push(id); });
+    ["sName", "sId"].forEach(id => { $(id).value = ""; push(id); });
+    $("sName").focus();
+  });
+  $("sNewCase").addEventListener("click", () => {
+    if (confirm(T[lang].new_case_confirm)) CaseSession.start();
+  });
+  CaseSession.onReset(() => {
+    Object.keys(MAP).forEach(id => { $(id).value = ""; });
+    refreshFields();
+    $("sName").focus();
   });
   // Clicks inside a tool can change its template (which prior dates apply) or reset its patient fields.
   [["host-ms", ms], ["host-hn", hn]].forEach(([hostId, root]) => {
